@@ -358,6 +358,22 @@
   .fallback[hidden] { display: none; }
   .nw { white-space: nowrap; } /* 換行只落在逗號後面 */
   .mouse-only { display: none; }
+  /* 電腦（依 userAgent 判斷）只複製內容，不跳 LINE；說明文字與按鈕字分兩版 */
+  .desk-only { display: none; }
+  body.desk .desk-only { display: inline; }
+  body.desk p.desk-only { display: block; }
+  body.desk .phone-only, body.desk .fallback { display: none; }
+  /* 電腦預設只放 QR code 與電話，請病人用手機預約；點「在電腦上填寫」才顯示表單 */
+  .qr-panel { display: none; }
+  body.desk .qr-panel { display: block; order: 1; text-align: center; }
+  body.desk:not(.desk-form) .steps, body.desk:not(.desk-form) #sec-preview, body.desk:not(.desk-form) .bar { display: none; }
+  body.desk-form #qr-panel { display: none; }
+  .qr-panel .card { padding: 32px 24px 28px; }
+  .qr-panel h2 { font-size: 22px; line-height: 1.4; margin: 0 0 20px; }
+  .qr-panel img { display: block; width: 260px; height: 260px; margin: 0 auto; }
+  .qr-panel .tel { font-size: 17px; margin: 20px 0 0; }
+  .qr-panel .tel a { font-weight: 600; }
+  .desk-link { margin-top: 20px; background: none; border: 0; padding: 8px; font: inherit; font-size: 14px; color: var(--label2); text-decoration: underline; cursor: pointer; }
   @media (hover: hover) and (pointer: fine) { .touch-only { display: none; } .mouse-only { display: inline; } }
 
   /* 依裝置調整版面
@@ -393,6 +409,7 @@
     }
     header { grid-column: 1 / -1; padding-top: 40px; }
     .steps { display: grid; gap: 30px; grid-column: 1; grid-row: 2; }
+    body.desk .qr-panel { grid-column: 1; grid-row: 2; padding-top: 12px; }
     .rev { grid-column: 1; grid-row: 3; }
     /* 右欄跟著捲動；內容太高時只捲上半部，送出鈕永遠看得到 */
     .side {
@@ -421,6 +438,15 @@
     <h1>線上預約 <span class="tag" id="tag" hidden></span></h1>
     <p class="lead">櫃台會在門診時間，一小時內回覆。</p>
   </header>
+
+  <section class="qr-panel" id="qr-panel" aria-labelledby="qr-title">
+    <div class="card">
+      <h2 id="qr-title"><span class="nw">用手機 LINE 掃描，</span><span class="nw">在手機上預約</span></h2>
+      <img src="qr.svg" width="260" height="260" alt="線上預約頁的 QR code">
+      <p class="tel">也可以來電預約 <a href="tel:073739496">07-3739496</a></p>
+    </div>
+    <button type="button" class="desk-link" id="deskForm">已登入 LINE 電腦版？在電腦上填寫</button>
+  </section>
 
   <main class="steps">
   <section id="sec-type" class="step">
@@ -533,12 +559,12 @@
 
     <section id="sec-preview">
       <h2 class="sec-title">將傳送的內容</h2>
-      <div class="card"><div class="bubble-wrap"><pre class="preview" id="preview"></pre></div><p class="bubble-meta">按下傳送鈕後，這段內容會自動帶入 LINE 輸入框</p></div>
+      <div class="card"><div class="bubble-wrap"><pre class="preview" id="preview"></pre></div><p class="bubble-meta"><span class="phone-only">按下傳送鈕後，這段內容會自動帶入 LINE 輸入框</span><span class="desk-only"><span class="nw">按下按鈕會複製這段內容，</span><span class="nw">請到 LINE 的「木子澄安診所」聊天室貼上</span></span></p></div>
     </section>
     </div>
     <div class="bar">
       <div class="inner">
-        <div class="sent-card" id="sentCard" role="status" hidden><p>請確認已在 LINE 按下「傳送」，<br>收到櫃台回覆才算預約成功。</p><button type="button" id="sentOk">知道了</button></div>
+        <div class="sent-card" id="sentCard" role="status" hidden><p class="phone-only">請確認已在 LINE 按下「傳送」，<br>收到櫃台回覆才算預約成功。</p><p class="desk-only"><span class="nw">已複製預約內容。</span><span class="nw">請打開 LINE，</span><span class="nw">到「木子澄安診所」聊天室</span><span class="nw">貼上並傳送，</span><span class="nw">收到櫃台回覆</span><span class="nw">才算預約成功。</span></p><button type="button" id="sentOk">知道了</button></div>
         <div class="summary"><span class="tag" id="sumTag">複診</span><span id="sumText">尚未選擇預約項目</span></div>
         <a class="send incomplete" id="send" href="#">用 LINE 傳送預約</a>
         <div class="status warn" id="status" hidden></div>
@@ -557,13 +583,15 @@ document.write('<script src="holidays.js?v=' + Date.now() + '"><\/script>');
 // ===== 設定區 =====
 const APP_REVISION = '2026-12-03';
 const LINE_ID = '@muzichengan';
-// 電腦瀏覽器打開 line.me/R/ 會被 LINE 伺服器轉到首頁（下載頁），所以電腦直接用 line:// 叫起 LINE 電腦版；
-// 手機與平板（含 Mac 外觀的 iPad）維持 https，LINE 內建瀏覽器與手機 LINE 都認得
+// 電腦上沒有辦法用連結叫 LINE 帶入內容（2026-12-03 實測）：瀏覽器打開 line.me/R/ 會被轉到下載頁，
+// line:// 叫起 LINE 電腦版又跳「LINE應用程式專用功能」。所以電腦只複製內容，請病人到 LINE 貼上；
+// 手機與平板（含 Mac 外觀的 iPad）維持 oaMessage 帶入
 const UA = navigator.userAgent || '';
 const IS_DESKTOP = !/Android|iPhone|iPad|iPod|Mobile|Line\//i.test(UA) && !(/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
-const LINE_BASE = IS_DESKTOP ? 'line://' : 'https://line.me/R/';
-const CHAT_URL = LINE_BASE + 'ti/p/' + encodeURIComponent(LINE_ID);
-const oaMessageUrl = text => LINE_BASE + 'oaMessage/' + encodeURIComponent(LINE_ID) + '/?' + encodeURIComponent(text);
+const CHAT_URL = 'https://line.me/R/ti/p/' + encodeURIComponent(LINE_ID);
+const oaMessageUrl = text => 'https://line.me/R/oaMessage/' + encodeURIComponent(LINE_ID) + '/?' + encodeURIComponent(text);
+document.body.classList.toggle('desk', IS_DESKTOP);
+document.getElementById('deskForm').addEventListener('click', () => { document.body.classList.add('desk-form'); window.scrollTo(0, 0); });
 const BOOK_FROM_DAYS = 0;   // 今天也算，當天已截止的時段由 sessionsOn() 自動過濾
 const CUTOFF_MIN = 60;      // 當天門診開始前幾分鐘截止線上預約，櫃台才來得及回覆
 const BOOK_DAYS = 30;       // 開放幾天內
@@ -1017,7 +1045,8 @@ function update() {
   else if (st.item) parts.push(itemText());
   if (st.date) { const d = parse(st.date); parts.push((d.getMonth() + 1) + '/' + d.getDate() + '（' + WK[d.getDay()] + '）' + (st.session ? S[st.session] : '')); }
   $('sumTag').textContent = modeName();
-  $('send').textContent = '用 LINE 傳送' + (st.change ? (st.action || '取消／改約') : '預約');
+  // 電腦只複製，按鈕寫「複製」；手機由 LINE 帶入，寫「用 LINE 傳送」
+  $('send').textContent = (IS_DESKTOP ? '複製' : '用 LINE 傳送') + (st.change ? (st.action || '取消／改約') : '預約') + (IS_DESKTOP ? '內容' : '');
   $('sumText').textContent = parts.length ? parts.join('・') : cancelling() ? '尚未填寫原本預約' : '尚未選擇預約項目';
   $('sumText').className = parts.length ? 'ok' : '';
 
@@ -1034,7 +1063,7 @@ function update() {
     }
   } else {
     a.classList.remove('incomplete');
-    a.href = oaMessageUrl(message());
+    a.href = IS_DESKTOP ? '#' : oaMessageUrl(message());
     $('fallback').href = CHAT_URL;
   }
 }
@@ -1169,7 +1198,8 @@ $('send').addEventListener('click', e => {
     if (first.input) setTimeout(() => $(first.input).focus({ preventScroll: true }), 350);
     return;
   }
-  // 不攔截預設行為：由連結本身跳到 oaMessage，LINE 會把內容帶入輸入框
+  // 手機不攔截預設行為：由連結本身跳到 oaMessage，LINE 會把內容帶入輸入框；電腦只複製，不跳轉
+  if (IS_DESKTOP) e.preventDefault();
   copyNow(message());
   markSent();
 });

@@ -151,7 +151,7 @@ function loadPage(opts) {
   if (opts && opts.noHolidays) delete ctx.HOLIDAYS; // 模擬 holidays.js 沒載入
   ctx.window = ctx;
   const main = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).find(s => s.includes('===== 設定區 ====='));
-  vm.runInNewContext(main + '\nglobalThis.__T = { st, ITEMS, S, oaMessageUrl, CHAT_URL };', ctx);
+  vm.runInNewContext(main + '\nglobalThis.__T = { st, ITEMS, S };', ctx);
   ctx.$ = document.getElementById;
   ctx.item = name => ctx.__T.ITEMS.find(i => i.name === name);
   return ctx;
@@ -261,7 +261,8 @@ expect('電腦版：寬螢幕改兩欄', html.includes('@media (min-width: 1024p
 // 電腦沒有螢幕鍵盤，輸入時藏送出列只在手機版生效（寫在 max-width 的 media query 裡）
 expect('電腦版：輸入時不藏送出列只限手機', !/^\s{2}body\.typing \.bar \{ display: none; \}/m.test(html));
 
-// 2026-12-03：電腦瀏覽器打開 line.me/R/ 會被 LINE 伺服器轉到首頁（下載頁），電腦一律直接用 line:// 開 LINE 電腦版
+// 2026-12-03：LINE 電腦版不接受任何 line.me/R/ 或 line:// 指令（跳「LINE應用程式專用功能」），
+// 電腦一律改成「複製內容，到 LINE 貼上」，不跳轉；手機、平板維持 oaMessage 帶入
 {
   const UA = {
     win: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36',
@@ -269,12 +270,41 @@ expect('電腦版：輸入時不藏送出列只限手機', !/^\s{2}body\.typing 
     iphone: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Line/14.0.0',
     android: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36',
   };
-  const T = (ua, touch) => loadPage({ ua, touch }).__T;
-  expect('LINE 連結：Windows 用 line://', T(UA.win).oaMessageUrl('a').startsWith('line://oaMessage/') && T(UA.win).CHAT_URL.startsWith('line://ti/p/'), T(UA.win).CHAT_URL);
-  expect('LINE 連結：Mac 用 line://', T(UA.mac).oaMessageUrl('a').startsWith('line://oaMessage/'));
-  expect('LINE 連結：iPad（Mac 外觀＋觸控）維持 https', T(UA.mac, 5).oaMessageUrl('a').startsWith('https://line.me/R/oaMessage/'));
-  expect('LINE 連結：iPhone 維持 https', T(UA.iphone).oaMessageUrl('a').startsWith('https://line.me/R/oaMessage/') && T(UA.iphone).CHAT_URL.startsWith('https://line.me/R/ti/p/'));
-  expect('LINE 連結：Android 維持 https', T(UA.android).oaMessageUrl('a').startsWith('https://line.me/R/oaMessage/'));
+  const sendHref = (ua, touch) => {
+    const p = loadPage({ ua, touch });
+    msgOf(p, { st: { item: p.item('健保門診'), date: '2026-12-15', session: 'AM' }, val: { patientName: '王小明' } });
+    p.update();
+    return p.$('send').href;
+  };
+  expect('LINE 連結：Windows 不跳轉', sendHref(UA.win) === '#', sendHref(UA.win));
+  expect('LINE 連結：Mac 不跳轉', sendHref(UA.mac) === '#', sendHref(UA.mac));
+  expect('LINE 連結：iPad（Mac 外觀＋觸控）用 oaMessage', sendHref(UA.mac, 5).startsWith('https://line.me/R/oaMessage/'), sendHref(UA.mac, 5));
+  expect('LINE 連結：iPhone 用 oaMessage', sendHref(UA.iphone).startsWith('https://line.me/R/oaMessage/'));
+  expect('LINE 連結：Android 用 oaMessage', sendHref(UA.android).startsWith('https://line.me/R/oaMessage/'));
+  {
+    const p = loadPage({ ua: UA.win });
+    msgOf(p, { st: { item: p.item('健保門診'), date: '2026-12-15', session: 'AM' }, val: { patientName: '王小明' } });
+    p.update();
+    expect('電腦版：按鈕寫複製', p.$('send').textContent === '複製預約內容', p.$('send').textContent);
+  }
+  expect('LINE 連結：不再用 line://', !html.includes("'line://'"));
+  expect('電腦版：有貼上說明', html.includes('class="desk-only"') && html.includes('木子澄安診所」聊天室'));
+}
+// 電腦預設顯示 QR code 請病人用手機預約；點小連結才顯示表單（已登入 LINE 電腦版的人走複製流程）
+{
+  const qrFile = path.join(__dirname, '..', 'qr.svg');
+  expect('QR code：qr.svg 存在', fs.existsSync(qrFile));
+  if (fs.existsSync(qrFile)) {
+    const { make, svg, URL_TEXT } = require('../scripts/make-qr.js');
+    expect('QR code：內容是預約頁網址', URL_TEXT === 'https://adigu2025.github.io/book/');
+    expect('QR code：檔案與產生器一致（改網址要重跑 scripts/make-qr.js）', fs.readFileSync(qrFile, 'utf8') === svg(make(URL_TEXT).m, '#152831'));
+  }
+  expect('電腦版：有 QR code 面板', /id="qr-panel"[\s\S]*?src="qr\.svg"/.test(html));
+  expect('電腦版：QR 面板有電話', /id="qr-panel"[\s\S]*?tel:073739496[\s\S]*?<\/section>/.test(html));
+  expect('電腦版：有「在電腦上填寫」小連結', html.includes('id="deskForm"') && html.includes('在電腦上填寫'));
+  expect('電腦版：預設隱藏表單與送出列', /body\.desk:not\(\.desk-form\) \.steps[^{]*#sec-preview[^{]*\.bar[^{]*\{\s*display: none/.test(html));
+  expect('電腦版：填表時隱藏 QR 面板', /body\.desk-form #qr-panel\s*\{\s*display: none/.test(html));
+  expect('電腦版：小連結切換到填表', html.includes("classList.add('desk-form')"));
 }
 
 if (fail) { console.log(fail + ' 項沒過'); process.exit(1); }
