@@ -297,7 +297,7 @@ expect('電腦版：輸入時不藏送出列只限手機', !/^\s{2}body\.typing 
   if (fs.existsSync(qrFile)) {
     const { make, svg, URL_TEXT } = require('../scripts/make-qr.js');
     expect('QR code：內容是預約頁網址', URL_TEXT === 'https://adigu2025.github.io/book/');
-    expect('QR code：檔案與產生器一致（改網址要重跑 scripts/make-qr.js）', fs.readFileSync(qrFile, 'utf8') === svg(make(URL_TEXT).m, '#152831'));
+    expect('QR code：檔案與產生器一致（改網址要重跑 scripts/make-qr.js）', fs.readFileSync(qrFile, 'utf8').replace(/\r\n/g, '\n') === svg(make(URL_TEXT).m, '#152831'));
   }
   expect('電腦版：有 QR code 面板', /id="qr-panel"[\s\S]*?src="qr\.svg"/.test(html));
   expect('電腦版：QR 面板有電話', /id="qr-panel"[\s\S]*?tel:073739496[\s\S]*?<\/section>/.test(html));
