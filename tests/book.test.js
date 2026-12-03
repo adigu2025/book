@@ -305,6 +305,9 @@ expect('電腦版：輸入時不藏送出列只限手機', !/^\s{2}body\.typing 
   expect('電腦版：預設隱藏表單與送出列', /body\.desk:not\(\.desk-form\) \.steps[^{]*#sec-preview[^{]*\.bar[^{]*\{\s*display: none/.test(html));
   expect('電腦版：填表時隱藏 QR 面板', /body\.desk-form #qr-panel\s*\{\s*display: none/.test(html));
   expect('電腦版：小連結切換到填表', html.includes("classList.add('desk-form')"));
+  // YT 2026-12-03：小連結要放大、明顯一點（不用灰字，字級至少 17px）
+  const dl = (html.match(/\.desk-link \{([^}]*)\}/) || [, ''])[1];
+  expect('電腦版：小連結字級至少 17px、不用灰字', Number((dl.match(/font-size: (\d+)px/) || [, 0])[1]) >= 17 && !dl.includes('--label2'), dl);
 }
 
 if (fail) { console.log(fail + ' 項沒過'); process.exit(1); }
