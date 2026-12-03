@@ -557,8 +557,13 @@ document.write('<script src="holidays.js?v=' + Date.now() + '"><\/script>');
 // ===== 設定區 =====
 const APP_REVISION = '2026-12-03';
 const LINE_ID = '@muzichengan';
-const CHAT_URL = 'https://line.me/R/ti/p/' + encodeURIComponent(LINE_ID);
-const oaMessageUrl = text => 'https://line.me/R/oaMessage/' + encodeURIComponent(LINE_ID) + '/?' + encodeURIComponent(text);
+// 電腦瀏覽器打開 line.me/R/ 會被 LINE 伺服器轉到首頁（下載頁），所以電腦直接用 line:// 叫起 LINE 電腦版；
+// 手機與平板（含 Mac 外觀的 iPad）維持 https，LINE 內建瀏覽器與手機 LINE 都認得
+const UA = navigator.userAgent || '';
+const IS_DESKTOP = !/Android|iPhone|iPad|iPod|Mobile|Line\//i.test(UA) && !(/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
+const LINE_BASE = IS_DESKTOP ? 'line://' : 'https://line.me/R/';
+const CHAT_URL = LINE_BASE + 'ti/p/' + encodeURIComponent(LINE_ID);
+const oaMessageUrl = text => LINE_BASE + 'oaMessage/' + encodeURIComponent(LINE_ID) + '/?' + encodeURIComponent(text);
 const BOOK_FROM_DAYS = 0;   // 今天也算，當天已截止的時段由 sessionsOn() 自動過濾
 const CUTOFF_MIN = 60;      // 當天門診開始前幾分鐘截止線上預約，櫃台才來得及回覆
 const BOOK_DAYS = 30;       // 開放幾天內

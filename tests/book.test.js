@@ -143,7 +143,7 @@ function loadPage(opts) {
     Date: FakeDate, document, URLSearchParams,
     location: { search: (opts && opts.search) || '', pathname: '/book/', hash: '' },
     localStorage: { getItem: k => (opts && opts.store && opts.store[k]) || null, setItem: noop, removeItem: noop },
-    navigator: {}, matchMedia: () => ({ matches: true }),
+    navigator: { userAgent: (opts && opts.ua) || '', maxTouchPoints: (opts && opts.touch) || 0 }, matchMedia: () => ({ matches: true }),
     setTimeout: noop, setInterval: noop, requestAnimationFrame: noop, addEventListener: noop,
     HOLIDAYS: (opts && opts.holidays) || ['2026-12-25', '2026-12-16 晚診', '2026-12-19'],
     COVER: ['2026-12-21 晚診 李品翰醫師'].concat((opts && opts.cover) || []),
@@ -151,7 +151,7 @@ function loadPage(opts) {
   if (opts && opts.noHolidays) delete ctx.HOLIDAYS; // 模擬 holidays.js 沒載入
   ctx.window = ctx;
   const main = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).find(s => s.includes('===== 設定區 ====='));
-  vm.runInNewContext(main + '\nglobalThis.__T = { st, ITEMS, S };', ctx);
+  vm.runInNewContext(main + '\nglobalThis.__T = { st, ITEMS, S, oaMessageUrl, CHAT_URL };', ctx);
   ctx.$ = document.getElementById;
   ctx.item = name => ctx.__T.ITEMS.find(i => i.name === name);
   return ctx;
@@ -260,6 +260,22 @@ expect('灰字：改約取消按鈕不放說明', !html.includes('換一個日�
 expect('電腦版：寬螢幕改兩欄', html.includes('@media (min-width: 1024px)') && html.includes('<aside class="side"'));
 // 電腦沒有螢幕鍵盤，輸入時藏送出列只在手機版生效（寫在 max-width 的 media query 裡）
 expect('電腦版：輸入時不藏送出列只限手機', !/^\s{2}body\.typing \.bar \{ display: none; \}/m.test(html));
+
+// 2026-12-03：電腦瀏覽器打開 line.me/R/ 會被 LINE 伺服器轉到首頁（下載頁），電腦一律直接用 line:// 開 LINE 電腦版
+{
+  const UA = {
+    win: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36',
+    mac: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15',
+    iphone: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Line/14.0.0',
+    android: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36',
+  };
+  const T = (ua, touch) => loadPage({ ua, touch }).__T;
+  expect('LINE 連結：Windows 用 line://', T(UA.win).oaMessageUrl('a').startsWith('line://oaMessage/') && T(UA.win).CHAT_URL.startsWith('line://ti/p/'), T(UA.win).CHAT_URL);
+  expect('LINE 連結：Mac 用 line://', T(UA.mac).oaMessageUrl('a').startsWith('line://oaMessage/'));
+  expect('LINE 連結：iPad（Mac 外觀＋觸控）維持 https', T(UA.mac, 5).oaMessageUrl('a').startsWith('https://line.me/R/oaMessage/'));
+  expect('LINE 連結：iPhone 維持 https', T(UA.iphone).oaMessageUrl('a').startsWith('https://line.me/R/oaMessage/') && T(UA.iphone).CHAT_URL.startsWith('https://line.me/R/ti/p/'));
+  expect('LINE 連結：Android 維持 https', T(UA.android).oaMessageUrl('a').startsWith('https://line.me/R/oaMessage/'));
+}
 
 if (fail) { console.log(fail + ' 項沒過'); process.exit(1); }
 console.log('預約頁檢查全部通過（停診 ' + (win.HOLIDAYS || []).length + ' 筆、代診 ' + (win.COVER || []).length + ' 筆）');
