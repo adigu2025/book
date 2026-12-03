@@ -333,8 +333,6 @@
   .sent-card[hidden] { display: none; }
 
   /* 底部送出列 */
-  /* 輸入中隱藏底部送出列，避免鍵盤彈出時送出列浮上來擋住正在填的欄位 */
-  body.typing .bar { display: none; }
   .bar {
     position: fixed; left: 0; right: 0; bottom: 0; background: var(--card);
     border-top: .5px solid var(--sep);
@@ -358,6 +356,57 @@
   .status[hidden] { display: none; }
   .fallback { display: block; text-align: center; font-size: 14px; color: var(--label2); text-decoration: underline; line-height: 1.4; }
   .fallback[hidden] { display: none; }
+  .nw { white-space: nowrap; } /* 換行只落在逗號後面 */
+  .mouse-only { display: none; }
+  @media (hover: hover) and (pointer: fine) { .touch-only { display: none; } .mouse-only { display: inline; } }
+
+  /* 依裝置調整版面
+     手機（< 768px）：單欄，步驟、公告、時刻表照原順序往下排，送出列固定在螢幕底部。
+     平板（768 至 1023px）：仍是單欄，欄寬放大到 640px。
+     電腦（≥ 1024px）：左欄填寫步驟，右欄固定顯示停診公告、門診時刻表、傳送內容與送出鈕，捲動時跟著畫面走。
+     HTML 裡公告與時刻表放在右欄 aside；手機版用 display: contents 拆開 main 與 aside，再用 order 排回原來的位置。 */
+  .steps, .side, .side-scroll { display: contents; }
+  .steps > * { order: 3; }
+  #sec-type, #sec-name, #sec-action, #sec-orig { order: 1; }
+  #notice, #sec-schedule { order: 2; }
+  #sec-preview { order: 4; }
+  .rev { order: 5; }
+  @media (max-width: 1023px) {
+    /* 輸入中隱藏底部送出列，避免鍵盤彈出時送出列浮上來擋住正在填的欄位（電腦沒有螢幕鍵盤，不需要） */
+    body.typing .bar { display: none; }
+  }
+  @media (min-width: 768px) {
+    .wrap, .bar .inner { max-width: 640px; }
+    .wrap { padding-left: 24px; padding-right: 24px; }
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .opt:not([aria-pressed="true"]):hover { background: rgba(120, 120, 128, .2); }
+    .seg button:not([aria-pressed="true"]):hover { background: rgba(120, 120, 128, .12); }
+    .send:not(.incomplete):hover { filter: brightness(1.08); }
+    .send.incomplete { cursor: default; }
+  }
+  @media (min-width: 1024px) {
+    html { scroll-padding-top: 80px; }
+    .wrap {
+      max-width: 1120px; padding: 0 32px 48px; align-items: start;
+      grid-template-columns: minmax(0, 1fr) 380px; column-gap: 40px; row-gap: 30px;
+    }
+    header { grid-column: 1 / -1; padding-top: 40px; }
+    .steps { display: grid; gap: 30px; grid-column: 1; grid-row: 2; }
+    .rev { grid-column: 1; grid-row: 3; }
+    /* 右欄跟著捲動；內容太高時只捲上半部，送出鈕永遠看得到 */
+    .side {
+      display: flex; flex-direction: column; gap: 16px; grid-column: 2; grid-row: 2 / span 2;
+      position: sticky; top: 72px; max-height: calc(100vh - 96px);
+    }
+    .side-scroll { display: grid; gap: 16px; overflow-y: auto; min-height: 0; flex: 0 1 auto; overscroll-behavior: contain; }
+    .bar { position: static; flex: none; border: 0; border-radius: 14px; padding: 14px; }
+    .bar .inner { max-width: none; }
+    #sec-preview .sec-title { margin-top: 6px; }
+    pre.preview { max-width: 100%; }
+    #items { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .day-btn, .day-off { max-width: 54px; }
+  }
   @media (prefers-reduced-motion: reduce) {
     *, *::before { transition: none !important; }
     .src-sub.enter { animation: none; }
@@ -373,6 +422,7 @@
     <p class="lead">櫃台會在門診時間，一小時內回覆。</p>
   </header>
 
+  <main class="steps">
   <section id="sec-type" class="step">
     <h2 class="sec-title">預約類別 <span class="req">必填</span></h2>
     <div class="card">
@@ -402,25 +452,6 @@
       <select id="origSess" aria-label="原本預約的時段"></select>
     </div></div>
   </section>
-
-  <section class="notice" id="notice" hidden aria-labelledby="notice-title">
-    <h2 id="notice-title">近期停診與代診</h2>
-    <ul id="notice-list"></ul>
-  </section>
-
-  <details class="ref" id="sec-schedule">
-    <summary>
-      <span class="sym"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg></span>
-      醫師門診時刻表
-      <span class="hint-r" id="sched-hint">展開</span>
-      <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
-    </summary>
-    <div class="body">
-      <div class="schedule" id="schedule"></div>
-      <p class="schedule-note">休診前 10 分鐘停止掛號</p>
-      <div class="schedule-legend" id="legend"></div>
-    </div>
-  </details>
 
   <section id="sec-item" class="step">
     <h2 class="sec-title">預約項目 <span class="req">必填</span></h2>
@@ -477,21 +508,45 @@
     </div>
   </section>
 
-  <section id="sec-preview">
-    <h2 class="sec-title">將傳送的內容</h2>
-    <div class="card"><div class="bubble-wrap"><pre class="preview" id="preview"></pre></div><p class="bubble-meta">按下傳送鈕後，這段內容會自動帶入 LINE 輸入框</p></div>
-  </section>
-  <p class="rev">版本 <span id="rev"></span></p>
-</div>
+  </main>
 
-<div class="bar">
-  <div class="inner">
-    <div class="sent-card" id="sentCard" role="status" hidden><p>請確認已在 LINE 按下「傳送」，<br>收到櫃台回覆才算預約成功。</p><button type="button" id="sentOk">知道了</button></div>
-    <div class="summary"><span class="tag" id="sumTag">複診</span><span id="sumText">尚未選擇預約項目</span></div>
-    <a class="send incomplete" id="send" href="#">用 LINE 傳送預約</a>
-    <div class="status warn" id="status" hidden></div>
-    <a class="fallback" id="fallback" href="#" hidden>LINE 顯示錯誤時，點這裡開聊天室，長按輸入框貼上</a>
-  </div>
+  <aside class="side" aria-label="停診公告、門診時刻表與送出">
+    <div class="side-scroll">
+    <section class="notice" id="notice" hidden aria-labelledby="notice-title">
+      <h2 id="notice-title">近期停診與代診</h2>
+      <ul id="notice-list"></ul>
+    </section>
+
+    <details class="ref" id="sec-schedule">
+      <summary>
+        <span class="sym"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg></span>
+        醫師門診時刻表
+        <span class="hint-r" id="sched-hint">展開</span>
+        <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+      </summary>
+      <div class="body">
+        <div class="schedule" id="schedule"></div>
+        <p class="schedule-note">休診前 10 分鐘停止掛號</p>
+        <div class="schedule-legend" id="legend"></div>
+      </div>
+    </details>
+
+    <section id="sec-preview">
+      <h2 class="sec-title">將傳送的內容</h2>
+      <div class="card"><div class="bubble-wrap"><pre class="preview" id="preview"></pre></div><p class="bubble-meta">按下傳送鈕後，這段內容會自動帶入 LINE 輸入框</p></div>
+    </section>
+    </div>
+    <div class="bar">
+      <div class="inner">
+        <div class="sent-card" id="sentCard" role="status" hidden><p>請確認已在 LINE 按下「傳送」，<br>收到櫃台回覆才算預約成功。</p><button type="button" id="sentOk">知道了</button></div>
+        <div class="summary"><span class="tag" id="sumTag">複診</span><span id="sumText">尚未選擇預約項目</span></div>
+        <a class="send incomplete" id="send" href="#">用 LINE 傳送預約</a>
+        <div class="status warn" id="status" hidden></div>
+        <a class="fallback" id="fallback" href="#" hidden><span class="nw">LINE 顯示錯誤時，</span><span class="nw">點這裡開聊天室，</span><span class="nw touch-only">長按輸入框貼上</span><span class="nw mouse-only">在輸入框按右鍵貼上</span></a>
+      </div>
+    </div>
+  </aside>
+  <p class="rev">版本 <span id="rev"></span></p>
 </div>
 
 <script>
@@ -500,7 +555,7 @@ document.write('<script src="holidays.js?v=' + Date.now() + '"><\/script>');
 </script>
 <script>
 // ===== 設定區 =====
-const APP_REVISION = '2026-11-25';
+const APP_REVISION = '2026-12-03';
 const LINE_ID = '@muzichengan';
 const CHAT_URL = 'https://line.me/R/ti/p/' + encodeURIComponent(LINE_ID);
 const oaMessageUrl = text => 'https://line.me/R/oaMessage/' + encodeURIComponent(LINE_ID) + '/?' + encodeURIComponent(text);
@@ -609,12 +664,31 @@ function renderNotice() {
   const from = ymd(new Date());
   const end = new Date(); end.setDate(end.getDate() + BOOK_DAYS); const to = ymd(end);
   const rows = [];
+  // 同一天停的診併成一行（午診、晚診）；那天的門診全停就算整天
+  const byDate = {};
   HOLIDAYS.forEach(line => {
     const [date, sess] = String(line).trim().split(/\s+/);
-    // 整天停診但那天本來只有一診（週六、週日只有早診），直接寫那一診，不寫「全天」
-    const base = sess ? [] : baseSessions(parse(date));
-    const label = sess || (base.length === 1 ? S[base[0]] : '全天');
-    if (date >= from && date <= to) rows.push([date + ' ' + (sess || ''), dateLabel(date) + label + '，<b>停診</b>']);
+    if (date < from || date > to) return;
+    (byDate[date] = byDate[date] || new Set()).add(sess || '*');
+  });
+  const whole = date => byDate[date].has('*') || baseSessions(parse(date)).every(s => byDate[date].has(S[s]));
+  const next = date => { const d = parse(date); d.setDate(d.getDate() + 1); return ymd(d); };
+  Object.keys(byDate).sort().forEach(date => {
+    if (!whole(date)) {
+      const ss = Object.keys(S).filter(s => byDate[date].has(S[s])).map(s => S[s]);
+      rows.push([date + ' ' + ss[0], dateLabel(date) + ss.join('、') + '，<b>停診</b>']);
+    }
+  });
+  // 連續整天停診併成區間（例：春節連假）。單獨一天且那天本來只有一診（週六、週日只有早診），寫那一診，不寫「全天」
+  const runs = [];
+  Object.keys(byDate).sort().filter(whole).forEach(date => {
+    const last = runs[runs.length - 1];
+    if (last && next(last[1]) === date) last[1] = date; else runs.push([date, date]);
+  });
+  runs.forEach(([a, b]) => {
+    const base = baseSessions(parse(a));
+    const text = a !== b ? dateLabel(a) + '至 ' + dateLabel(b) + '全天' : dateLabel(a) + (base.length === 1 ? S[base[0]] : '全天');
+    rows.push([a + ' ', text + '，<b>停診</b>']);
   });
   Object.keys(COVER).forEach(k => {
     const [date, sess] = k.split(' ');
@@ -1029,7 +1103,20 @@ function revalidate() {
   if (!avail.length) { st.date = null; st.session = null; st.expired = true; }
   else if (st.session && !avail.includes(st.session)) { st.session = null; st.expired = true; }
 }
-function refresh() { revalidate(); renderNotice(); fillOrig(); renderAll(); }
+// 每分鐘的重畫只在「日期換了、某一診剛截止、或已選的時段失效」時才做：
+// 平常整頁重畫會讓電腦上用 Tab 鍵選到一半的焦點跳掉、打開的下拉選單被關掉
+let lastSig = '';
+function refresh(force) {
+  const now = new Date();
+  const sig = ymd(now) + Object.keys(S).map(s => sessionClosed(s, now) ? 1 : 0).join('');
+  const before = st.date + st.session;
+  revalidate();
+  if (!force && sig === lastSig && st.date + st.session === before) return;
+  lastSig = sig;
+  renderNotice(); fillOrig(); renderAll();
+}
+// 電腦版右欄夠高（900px 以上）時，門診時刻表預設展開；矮螢幕收合，傳送內容才看得到
+if (matchMedia('(min-width: 1024px) and (min-height: 900px)').matches) $('sec-schedule').open = true;
 // 送出後提醒病人確認已在 LINE 按「傳送」。LINE 內建瀏覽器跳 oaMessage 時常不觸發 visibilitychange，
 // 或關掉網頁重開成新分頁（sessionStorage 會清空），所以按下送出就先顯示卡片，記錄存 localStorage。
 const SENT_KEY = 'muzi-book-sent';
@@ -1046,8 +1133,8 @@ function checkSent() {
   if (t && Date.now() - t < SENT_MIN * 60000) showSent();
 }
 $('sentOk').onclick = () => { $('sentCard').hidden = true; try { localStorage.removeItem(SENT_KEY); } catch (e) {} };
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { refresh(); checkSent(); } });
-window.addEventListener('pageshow', e => { if (e.persisted) { refresh(); checkSent(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { refresh(true); checkSent(); } });
+window.addEventListener('pageshow', e => { if (e.persisted) { refresh(true); checkSent(); } });
 window.addEventListener('focus', checkSent);
 checkSent();
 setInterval(() => { if (!document.hidden && !document.body.classList.contains('typing')) refresh(); }, 60000);
@@ -1092,7 +1179,7 @@ document.addEventListener('focusout', () => setTimeout(() => {
 if ('IntersectionObserver' in window) {
   new IntersectionObserver(([e]) => $('navbar').classList.toggle('show', !e.isIntersecting)).observe(document.querySelector('h1'));
 }
-renderAll();
+refresh(true); // 第一次畫面，同時記下目前的日期與截止狀態
 </script>
 </body>
 </html>

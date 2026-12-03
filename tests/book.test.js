@@ -145,7 +145,7 @@ function loadPage(opts) {
     localStorage: { getItem: k => (opts && opts.store && opts.store[k]) || null, setItem: noop, removeItem: noop },
     navigator: {}, matchMedia: () => ({ matches: true }),
     setTimeout: noop, setInterval: noop, requestAnimationFrame: noop, addEventListener: noop,
-    HOLIDAYS: ['2026-12-25', '2026-12-16 晚診', '2026-12-19'],
+    HOLIDAYS: (opts && opts.holidays) || ['2026-12-25', '2026-12-16 晚診', '2026-12-19'],
     COVER: ['2026-12-21 晚診 李品翰醫師'].concat((opts && opts.cover) || []),
   };
   if (opts && opts.noHolidays) delete ctx.HOLIDAYS; // 模擬 holidays.js 沒載入
@@ -249,6 +249,17 @@ expect('灰字：改約取消按鈕不放說明', !html.includes('換一個日�
 }
 ['以上資料僅供本診所', '妥善保管。', '按下傳送鈕後，這段內容會自動帶入 LINE 輸入框', '開放 30 天內門診預約。', '07-3739496</a>。']
   .forEach(t => expect('灰字：要保留「' + t + '」', html.includes(t)));
+
+// ---- 2026-12-03：停診公告合併、電腦版排版 ----
+{
+  const n = loadPage({ holidays: ['2026-12-17 午診', '2026-12-17 晚診', '2026-12-22', '2026-12-23', '2026-12-24', '2026-12-26'] }).$('notice-list').innerHTML;
+  expect('公告合併：同一天的午診晚診寫成一行', n.includes('12月17日（週四）午診、晚診，<b>停診</b>'), n);
+  expect('公告合併：連續整天停診寫成區間', n.includes('12月22日（週二）至 12月24日（週四）全天，<b>停診</b>'), n);
+  expect('公告合併：不連續的日子分開寫', n.includes('12月26日（週六）早診，<b>停診</b>'), n);
+}
+expect('電腦版：寬螢幕改兩欄', html.includes('@media (min-width: 1024px)') && html.includes('<aside class="side"'));
+// 電腦沒有螢幕鍵盤，輸入時藏送出列只在手機版生效（寫在 max-width 的 media query 裡）
+expect('電腦版：輸入時不藏送出列只限手機', !/^\s{2}body\.typing \.bar \{ display: none; \}/m.test(html));
 
 if (fail) { console.log(fail + ' 項沒過'); process.exit(1); }
 console.log('預約頁檢查全部通過（停診 ' + (win.HOLIDAYS || []).length + ' 筆、代診 ' + (win.COVER || []).length + ' 筆）');
