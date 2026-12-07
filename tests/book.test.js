@@ -308,6 +308,20 @@ expect('電腦版：輸入時不藏送出列只限手機', !/^\s{2}body\.typing 
   // YT 2026-12-03：小連結要放大、明顯一點（不用灰字，字級至少 17px）
   const dl = (html.match(/\.desk-link \{([^}]*)\}/) || [, ''])[1];
   expect('電腦版：小連結字級至少 17px、不用灰字', Number((dl.match(/font-size: (\d+)px/) || [, 0])[1]) >= 17 && !dl.includes('--label2'), dl);
+  // YT 2026-12-07：小連結改橘色。淺色、深色模式下，文字對底色（平常與滑過）都要達 4.5:1
+  const lum = h => { const c = [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16) / 255).map(v => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
+  const ratio = (a, b) => { const x = [lum(a), lum(b)].sort((p, q) => q - p); return (x[0] + .05) / (x[1] + .05); };
+  const vals = name => [...html.matchAll(new RegExp('--' + name + ': (#[0-9A-Fa-f]{6})', 'g'))].map(m => m[1]);
+  const [fgL, fgD] = [vals('link-orange'), vals('link-orange-hover-bg')];
+  expect('電腦版：小連結用橘色變數', dl.includes('var(--link-orange)'), dl);
+  expect('電腦版：小連結滑過底色用變數', /\.desk-link:hover \{ background: var\(--link-orange-hover-bg\)/.test(html));
+  expect('電腦版：橘色淺色、深色都有定義', fgL.length >= 2 && fgD.length >= 2, fgL.concat(fgD));
+  if (fgL.length >= 2 && fgD.length >= 2) {
+    expect('電腦版：橘字對白底 ≥ 4.5', ratio(fgL[0], '#FFFFFF') >= 4.5);
+    expect('電腦版：橘字對滑過底色 ≥ 4.5（淺色）', ratio(fgL[0], fgD[0]) >= 4.5);
+    expect('電腦版：橘字對深色卡片 ≥ 4.5', ratio(fgL[1], '#1C1C1E') >= 4.5);
+    expect('電腦版：橘字對滑過底色 ≥ 4.5（深色）', ratio(fgL[1], fgD[1]) >= 4.5);
+  }
 }
 
 if (fail) { console.log(fail + ' 項沒過'); process.exit(1); }
