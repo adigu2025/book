@@ -222,6 +222,13 @@
   details.ref summary .chev { color: var(--label3); flex: none; transition: transform .25s var(--ease); }
   details.ref[open] summary .chev { transform: rotate(90deg); }
   details.ref .body { padding: 2px 14px 16px; border-top: .5px solid var(--sep); }
+  /* 個資告知：內文用一般文字色，不放灰字 */
+  #sec-privacy { margin-top: 12px; }
+  .pdpa { font-size: 15px; line-height: 1.7; color: var(--label); }
+  .pdpa ol { margin: 12px 0 0; padding-left: 1.4em; }
+  .pdpa ul { margin: 4px 0 0; padding-left: 1.1em; }
+  .pdpa li + li { margin-top: 6px; }
+  .pdpa a { color: var(--mode-text); }
   .schedule { display: grid; grid-template-columns: 46px repeat(7, minmax(0, 1fr)); gap: 4px; align-items: center; margin-top: 12px; }
   .schedule .day { text-align: center; font-size: 13px; font-weight: 600; color: var(--label2); padding-bottom: 4px; }
   .schedule .time { font-size: 12px; line-height: 1.3; color: var(--label2); text-align: center; }
@@ -387,7 +394,7 @@
   .steps > * { order: 3; }
   #sec-type, #sec-name, #sec-action, #sec-orig { order: 1; }
   #notice, #sec-schedule { order: 2; }
-  #sec-preview { order: 4; }
+  #sec-privacy, #sec-preview { order: 4; }
   .rev { order: 5; }
   @media (max-width: 1023px) {
     /* 輸入中隱藏底部送出列，避免鍵盤彈出時送出列浮上來擋住正在填的欄位（電腦沒有螢幕鍵盤，不需要） */
@@ -559,6 +566,33 @@
       </div>
     </details>
 
+    <details class="ref" id="sec-privacy">
+      <summary>
+        <span class="sym"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6l8-3z"/></svg></span>
+        個人資料告知事項
+        <span class="hint-r">展開</span>
+        <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+      </summary>
+      <div class="body pdpa">
+        <ol>
+          <li><b>蒐集者：</b>木子澄安診所（高雄市仁武區仁孝路 282 號）。</li>
+          <li><b>目的：</b>安排門診與檢查預約、看診前確認身分、和您聯絡。</li>
+          <li><b>蒐集的資料：</b>姓名、身分證字號（或居留證、護照號碼）、出生日期、手機號碼、預約項目與時段、備註，以及您自己勾選的得知管道。</li>
+          <li><b>怎麼使用：</b>
+            <ul>
+              <li>這個網頁不會把資料存在網路上。內容由您按下傳送，經 LINE 傳到本診所官方帳號；LINE 傳送的部分，依 LINE 的隱私權政策處理。</li>
+              <li>按下傳送時，內容會複製到手機的剪貼簿，方便 LINE 出錯時貼上。</li>
+              <li>只有本診所櫃台與醫療人員會看，用於預約與看診，不提供給其他單位，法律規定的情形除外。</li>
+              <li>資料在本診所的保存期間，依醫療作業與相關法令的規定。</li>
+              <li>姓名會記在這支手機的瀏覽器，下次自動帶入；其他資料不會留在網頁上。</li>
+            </ul>
+          </li>
+          <li><b>您的權利：</b>可以查詢、閱覽、要求複本、補充或更正、要求停止使用或刪除您的資料。在 LINE 告訴櫃台，或打 <a href="tel:073739496">07-3739496</a>。</li>
+          <li><b>不填的影響：</b>可以不填，但初診沒有身分證字號、生日、手機號碼，就無法在線上預約，可以改打電話或到現場掛號。</li>
+        </ol>
+      </div>
+    </details>
+
     <section id="sec-preview">
       <h2 class="sec-title">將傳送的內容</h2>
       <div class="card"><div class="bubble-wrap"><pre class="preview" id="preview"></pre></div><p class="bubble-meta"><span class="phone-only">按下傳送鈕後，這段內容會自動帶入 LINE 輸入框</span><span class="desk-only"><span class="nw">按下按鈕會複製這段內容，</span><span class="nw">請到 LINE 的「木子澄安診所」聊天室貼上</span></span></p></div>
@@ -583,7 +617,7 @@ document.write('<script src="holidays.js?v=' + Date.now() + '"><\/script>');
 </script>
 <script>
 // ===== 設定區 =====
-const APP_REVISION = '2026-12-07';
+const APP_REVISION = '2026-12-15';
 const LINE_ID = '@muzichengan';
 // 電腦上沒有辦法用連結叫 LINE 帶入內容（2026-12-03 實測）：瀏覽器打開 line.me/R/ 會被轉到下載頁，
 // line:// 叫起 LINE 電腦版又跳「LINE應用程式專用功能」。所以電腦只複製內容，請病人到 LINE 貼上；
@@ -1131,6 +1165,7 @@ $('rev').textContent = APP_REVISION;
 renderSchedule();
 renderNotice();
 $('sec-schedule').addEventListener('toggle', e => { $('sched-hint').textContent = e.target.open ? '收合' : '展開'; });
+$('sec-privacy').addEventListener('toggle', e => { e.target.querySelector('.hint-r').textContent = e.target.open ? '收合' : '展開'; });
 // 頁面開著太久（已過截止時間、或過了半夜），已選的日期或時段要清掉，避免送出不能約的時段
 function revalidate() {
   if (!st.item || !st.date) return;
@@ -1218,5 +1253,7 @@ if ('IntersectionObserver' in window) {
 }
 refresh(true); // 第一次畫面，同時記下目前的日期與截止狀態
 </script>
+<!-- 個資告知的詞語不跨行：共用工作台的 keep-words.js，載入失敗也不影響預約 -->
+<script async src="https://adigu2025.github.io/tools/kit/keep-words.js" onload="keepWords($('sec-privacy'))"></script>
 </body>
 </html>

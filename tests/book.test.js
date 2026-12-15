@@ -324,5 +324,19 @@ expect('電腦版：輸入時不藏送出列只限手機', !/^\s{2}body\.typing 
   }
 }
 
+// 個資告知（2026-12-15）：個資法第 8 條六項，收合在「將傳送的內容」之前，說法要跟實際做法一致
+{
+  const m = html.match(/<details class="ref" id="sec-privacy">([\s\S]*?)<\/details>/);
+  expect('個資告知：有收合區', !!m);
+  const t = m ? m[1] : '';
+  expect('個資告知：放在送出內容之前', html.indexOf('id="sec-privacy"') < html.indexOf('id="sec-preview"'));
+  ['木子澄安診所', '目的', '身分證字號', '查詢、閱覽', '07-3739496', '不填的影響']
+    .forEach(w => expect('個資告知：要寫到「' + w + '」', t.includes(w), w));
+  expect('個資告知：寫明會複製到剪貼簿（D5 維持現狀）', t.includes('剪貼簿') && html.includes("copyNow(message())"));
+  expect('個資告知：寫明姓名存在手機、其他不存', t.includes('姓名') && html.includes("localStorage.setItem(NAME_KEY"));
+  expect('個資告知：載入 keep-words 並套用，詞語不跨行', html.includes('src="https://adigu2025.github.io/tools/kit/keep-words.js"') && html.includes("keepWords($('sec-privacy'))"));
+  expect('個資告知：內文不用灰字', !/class="body"[^>]*style="[^"]*label2/.test(t) && !t.includes('class="foot"'));
+}
+
 if (fail) { console.log(fail + ' 項沒過'); process.exit(1); }
 console.log('預約頁檢查全部通過（停診 ' + (win.HOLIDAYS || []).length + ' 筆、代診 ' + (win.COVER || []).length + ' 筆）');
