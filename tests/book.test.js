@@ -16,6 +16,7 @@ function constOf(name) {
 }
 const DOCTORS = constOf('DOCTORS');
 const DOC = constOf('DOC');
+const DOC_NEXT = constOf('DOC_NEXT');
 const SESS = { '早診': 'AM', '午診': 'PM', '晚診': 'EVE' };
 const NAMES = Object.values(DOCTORS).map(d => d.name);
 
@@ -27,7 +28,7 @@ function realDate(s) {
 }
 // 這一天這一診原本排誰（沒有門診回傳 null）
 function scheduled(dt, sess) {
-  const c = DOC[SESS[sess]][dt.getDay()];
+  const c = (dt >= realDate(DOC_NEXT.from) ? DOC_NEXT : DOC)[SESS[sess]][dt.getDay()];
   return DOCTORS[c] ? c : null;
 }
 
@@ -94,6 +95,8 @@ const BAD = [
   ['代診少了醫師', checkCover(['2026-12-14 晚診'])],
   ['代診給原本的醫師', checkCover(['2026-12-14 晚診 林彥廷醫師'])], // 週一晚診本來就是林醫師
   ['代診那一診已停診', checkCover(['2026-12-16 晚診 李品翰醫師'], ['2026-12-16 晚診'])],
+  ['新班表：週日沒有早診', checkHolidays(['2027-01-03 早診'])],
+  ['新班表：代診給原本的醫師', checkCover(['2027-01-07 早診 李品翰醫師'])], // 2027 起週四早診是李醫師
   ['代診那天整天停診', checkCover(['2026-12-16 晚診 李品翰醫師'], ['2026-12-16'])],
 ];
 BAD.forEach(([name, errs]) => expect('自我測試：' + name + '應該報錯', errs.length > 0));
@@ -119,7 +122,7 @@ const css = (html.match(/<style>([\s\S]*?)<\/style>/) || [, ''])[1];
 // ---- 排班與送出訊息：把 index.html 的主程式放進 node 跑，時間固定在 2026-12-14（一）09:30 ----
 // 頁面程式碼不改結構，這裡用最小的假 DOM 讓它能執行；停診與代診用下面的固定資料，不受 holidays.js 影響。
 function loadPage(opts) {
-  const NOW = new Date(2026, 11, 14, 9, 30).getTime();
+  const NOW = ((opts && opts.now) || new Date(2026, 11, 14, 9, 30)).getTime();
   class FakeDate extends Date {
     constructor(...a) { if (a.length) super(...a); else super(NOW); }
     static now() { return NOW; }
@@ -170,6 +173,29 @@ const on = (name, date) => P.sessionsOn(P.item(name), P.parse(date)).join(',');
   ['代診後李醫師的項目多了晚診', on('傷口照護', '2026-12-21'), 'AM,PM,EVE'],
   ['代診醫師名字', P.doctorOf('EVE', P.parse('2026-12-21')), '李品翰醫師'],
 ].forEach(([name, got, want]) => expect('排班：' + name, got === want, '得到「' + got + '」，應該是「' + want + '」'));
+
+// 2027-01-01 起換新班表（YT 2026-12-22）：週日固定休診；週四早診李醫師，午診、晚診林醫師
+{
+  const p = loadPage({ now: new Date(2026, 11, 22, 7, 0), holidays: [] });
+  const who = (d, item) => p.sessionsOn(p.item(item || '健保門診'), p.parse(d)).map(s => s + p.doctorOf(s, p.parse(d))[0]).join(',');
+  [
+    ['12/27 週日還有早診', who('2026-12-27'), 'AM林'],
+    ['12/31 週四照舊班表', who('2026-12-31'), 'AM林,PM林,EVE李'],
+    ['1/1 週五不變', who('2027-01-01'), 'AM林,PM李,EVE李'],
+    ['1/2 週六不變', who('2027-01-02'), 'AM李'],
+    ['1/3 週日休診', who('2027-01-03'), ''],
+    ['1/4 週一不變', who('2027-01-04'), 'AM李,PM李,EVE林'],
+    ['1/5 週二不變', who('2027-01-05'), 'AM林,PM林,EVE李'],
+    ['1/6 週三不變', who('2027-01-06'), 'AM李,PM李,EVE林'],
+    ['1/7 週四新班表', who('2027-01-07'), 'AM李,PM林,EVE林'],
+    ['1/7 腸胃鏡諮詢只有午診晚診', who('2027-01-07', '腸胃鏡／痔瘡諮詢'), 'PM林,EVE林'],
+    ['1/7 傷口照護只有早診', who('2027-01-07', '傷口照護'), 'AM李'],
+  ].forEach(([name, got, want]) => expect('新班表：' + name, got === want, '得到「' + got + '」，應該是「' + want + '」'));
+  expect('時刻表：換班表前新舊都列', html.includes('schedTables()') && p.schedTables().length === 2);
+  const after = loadPage({ now: new Date(2027, 0, 1, 7, 0), holidays: [] });
+  const t = after.schedTables();
+  expect('時刻表：1/1 起只列新班表', t.length === 1 && t[0][1].AM === '-ABAABA', JSON.stringify(t));
+}
 
 // 近期停診公告：整天停診但那天本來只有一診（週六、週日只有早診），寫那一診，不寫「全天」（YT 2026-11-19）
 const notice = P.$('notice-list').innerHTML;

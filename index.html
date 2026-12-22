@@ -230,6 +230,8 @@
   .pdpa li + li { margin-top: 6px; }
   .pdpa a { color: var(--mode-text); }
   .schedule { display: grid; grid-template-columns: 46px repeat(7, minmax(0, 1fr)); gap: 4px; align-items: center; margin-top: 12px; }
+  .schedule .ver { grid-column: 1 / -1; font-size: 15px; font-weight: 600; }
+  .schedule .cell + .ver { margin-top: 16px; }
   .schedule .day { text-align: center; font-size: 13px; font-weight: 600; color: var(--label2); padding-bottom: 4px; }
   .schedule .time { font-size: 12px; line-height: 1.3; color: var(--label2); text-align: center; }
   .schedule .cell { display: flex; align-items: center; justify-content: center; min-height: 34px; }
@@ -617,7 +619,7 @@ document.write('<script src="holidays.js?v=' + Date.now() + '"><\/script>');
 </script>
 <script>
 // ===== 設定區 =====
-const APP_REVISION = '2026-12-15';
+const APP_REVISION = '2026-12-22';
 const LINE_ID = '@muzichengan';
 // 電腦上沒有辦法用連結叫 LINE 帶入內容（2026-12-03 實測）：瀏覽器打開 line.me/R/ 會被轉到下載頁，
 // line:// 叫起 LINE 電腦版又跳「LINE應用程式專用功能」。所以電腦只複製內容，請病人到 LINE 貼上；
@@ -643,6 +645,8 @@ const SESSION_TIME = { AM: '08:00 - 12:00', PM: '14:30 - 17:30', EVE: '18:00 - 2
 // 門診時刻表、每天有哪些時段、各項目可約的時段，全部由這裡算出來，調班只要改這一處。
 const DOCTORS = { A: { name: '李品翰醫師', dept: '急診外傷科' }, B: { name: '林彥廷醫師', dept: '肝膽胃腸科' } };
 const DOC = { AM: 'BABABBA', PM: '-ABABA-', EVE: '-BABAA-' };
+// 下一版班表，從 from 那天起自動取代 DOC。官網（muzichengan 的 schedule.ts）也讀這兩行，格式要維持一行一個。
+const DOC_NEXT = { from: '2027-01-01', AM: '-ABAABA', PM: '-ABABA-', EVE: '-BABBA-' };
 // doc：只有這位醫師看的項目（A 或 B）；沒寫代表兩位醫師都可以看。
 const ITEMS = [
   { name: '健保門診' },
@@ -695,9 +699,10 @@ function sessionClosed(s, d) {
   return now.getHours() * 60 + now.getMinutes() >= h * 60 + m - CUTOFF_MIN;
 }
 // 這一天原本排班有門診的時段（不看停診）
-function baseSessions(d) { return Object.keys(DOC).filter(s => DOCTORS[DOC[s][d.getDay()]]); }
+function docOn(d) { return ymd(d) >= DOC_NEXT.from ? DOC_NEXT : DOC; }
+function baseSessions(d) { return Object.keys(S).filter(s => DOCTORS[docOn(d)[s][d.getDay()]]); }
 // 這一診實際看診的醫師代號：有代診用代診，否則照排班
-function docCode(s, d) { return COVER[ymd(d) + ' ' + S[s]] || DOC[s][d.getDay()]; }
+function docCode(s, d) { return COVER[ymd(d) + ' ' + S[s]] || docOn(d)[s][d.getDay()]; }
 function doctorOf(s, d) { const c = DOCTORS[docCode(s, d)]; return c ? c.name : ''; }
 function sessionsOn(item, d) {
   const key = ymd(d);
@@ -717,16 +722,24 @@ function btn(html, pressed, onClick, cls) {
   b.onclick = onClick;
   return b;
 }
+// 時刻表要列哪幾張：換班表前新舊都列，換了之後只列新的
+function schedTables() {
+  if (docOn(new Date()) === DOC_NEXT) return [['', DOC_NEXT]];
+  const [y, m, d] = DOC_NEXT.from.split('-').map(Number);
+  const last = new Date(y, m - 1, d - 1);
+  return [['到 ' + last.getFullYear() + ' 年 ' + (last.getMonth() + 1) + ' 月 ' + last.getDate() + ' 日', DOC], [y + ' 年 ' + m + ' 月 ' + d + ' 日起', DOC_NEXT]];
+}
 function renderSchedule() {
   $('legend').innerHTML = Object.keys(DOCTORS).map(c => '<span><i class="dot-sm dot-' + c.toLowerCase() + '"></i>' + DOCTORS[c].name + '－' + DOCTORS[c].dept + '</span>').join('');
   const box = $('schedule');
-  box.innerHTML = '<div class="corner"></div>' + WK.map(w => '<div class="day">' + w + '</div>').join('');
-  Object.keys(DOC).forEach(s => {
-    const [from, to] = SESSION_TIME[s].split(' - ');
-    box.insertAdjacentHTML('beforeend', '<div class="time">' + S[s][0] + '<br>' + from + '<br>' + to + '</div>');
-    [...DOC[s]].forEach(c => box.insertAdjacentHTML('beforeend', '<div class="cell">' +
-      (DOCTORS[c] ? '<span class="dot dot-' + c.toLowerCase() + '">' + DOCTORS[c].name[0] + '</span>' : '') + '</div>'));
-  });
+  box.innerHTML = schedTables().map(([title, doc]) =>
+    (title ? '<div class="ver">' + title + '</div>' : '') +
+    '<div class="corner"></div>' + WK.map(w => '<div class="day">' + w + '</div>').join('') +
+    Object.keys(S).map(s => {
+      const [from, to] = SESSION_TIME[s].split(' - ');
+      return '<div class="time">' + S[s][0] + '<br>' + from + '<br>' + to + '</div>' + [...doc[s]].map(c => '<div class="cell">' +
+        (DOCTORS[c] ? '<span class="dot dot-' + c.toLowerCase() + '">' + DOCTORS[c].name[0] + '</span>' : '') + '</div>').join('');
+    }).join('')).join('');
 }
 // 今天起 BOOK_DAYS 天內的停診與代診，依日期排列
 function renderNotice() {
