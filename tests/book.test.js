@@ -4,6 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
+process.env.TZ = 'Asia/Taipei'; // 換到別的時區的電腦跑，結果也要一樣
 
 const ROOT = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
@@ -367,6 +368,132 @@ expect('電腦版：輸入時不藏送出列只限手機', !/^\s{2}body\.typing 
   expect('個資告知：寫明姓名存在手機、其他不存', t.includes('姓名') && html.includes("localStorage.setItem(NAME_KEY"));
   expect('個資告知：載入 keep-words 並套用，詞語不跨行', html.includes('src="https://adigu2025.github.io/tools/kit/keep-words.js"') && html.includes("keepWords($('sec-privacy'))"));
   expect('個資告知：內文不用灰字', !/class="body"[^>]*style="[^"]*label2/.test(t) && !t.includes('class="foot"'));
+}
+
+// ---- 2026-12-23：預約邏輯、介面與操作最佳化 ----
+{
+  // 換班表前約到的 1 月週日早診，新班表已經沒有，改約、取消時仍要選得到，否則病人卡在「請選擇原本預約的時段」
+  const p = loadPage({ now: new Date(2026, 11, 23, 9, 30), holidays: [] });
+  Object.assign(p.__T.st, { typed: true, change: true, action: '取消' });
+  p.$('patientName').value = '王小明'; p.$('origDate').value = '2027-01-03'; p.fillOrigSess();
+  expect('原預約：換班表前約的週日早診選得到', p.origText() === '1月3日（週日）早診' && msgs(p).length === 0, p.origText() + '｜' + msgs(p).join('；'));
+  p.$('origDate').value = '2027-01-06'; p.fillOrigSess();
+  expect('原預約：平日三診都列', ['AM', 'PM', 'EVE'].every(s => p.$('origSess').innerHTML.includes('value="' + s + '"')), p.$('origSess').innerHTML);
+  const list = loadPage({ now: new Date(2027, 0, 20, 9, 30), holidays: [] }).$('origDate').innerHTML;
+  expect('原預約：兩版班表都沒有門診的日期不列', !list.includes('value="2027-02-07"') && list.includes('value="2027-02-08"'));
+}
+{
+  // 換項目：原本選的日期時段還約得到就留著
+  const p = loadPage(); const st = p.__T.st;
+  const pick = (from, to, date, session) => {
+    Object.assign(st, { typed: true, item: p.item(from), date, session, doc: null });
+    p.pickItem(p.item(to));
+    return [st.item.name, st.date, st.session].join('|');
+  };
+  [
+    ['還約得到，日期時段都留著', pick('健保門診', '減重諮詢', '2026-12-15', 'AM'), '減重諮詢|2026-12-15|AM'],
+    ['那天還有診、時段換醫師了，剩兩診要重選', pick('健保門診', '腸胃鏡／痔瘡諮詢', '2026-12-15', 'EVE'), '腸胃鏡／痔瘡諮詢|2026-12-15|'],
+    ['那天只剩一診也要重選，不可以悄悄換掉時段', pick('健保門診', '傷口照護', '2026-12-15', 'AM'), '傷口照護|2026-12-15|'],
+    ['那天整天都約不到，日期清掉', pick('健保門診', '腸胃鏡／痔瘡諮詢', '2026-12-21', 'AM'), '腸胃鏡／痔瘡諮詢||'],
+  ].forEach(([name, got, want]) => expect('換項目：' + name, got === want, '得到「' + got + '」，應該是「' + want + '」'));
+
+  // 窄按鈕換行只能落在詞與詞之間
+  const words = n => (p.itemLabel(p.item(n)).match(/<span class="nw">[^<]+<\/span>/g) || []).map(s => s.replace(/<[^>]+>/g, '')).join('|');
+  [['健保門診', '健保門診'], ['腸胃鏡／痔瘡諮詢', '腸胃鏡／|痔瘡諮詢'], ['高山症與旅遊醫學', '高山症與|旅遊醫學'], ['其他', '其他|（如超音波）']]
+    .forEach(([n, want]) => expect('項目按鈕：「' + n + '」不斷在詞中間', words(n) === want, words(n)));
+
+  // 指定醫師：月曆與時段只列那位醫師的診
+  const avail = d => p.availOn(p.parse(d)).join(',');
+  Object.assign(st, { item: p.item('健保門診'), date: '2026-12-15', session: 'EVE', doc: null });
+  expect('選醫師：不限時三診都列', avail('2026-12-15') === 'AM,PM,EVE', avail('2026-12-15'));
+  p.pickDoc('B');
+  expect('選醫師：林醫師只剩早診午診', avail('2026-12-15') === 'AM,PM', avail('2026-12-15'));
+  expect('選醫師：原本選的不是這位醫師就清掉時段', st.date === '2026-12-15' && st.session === null, st.date + '｜' + st.session);
+  expect('填錯的紅框要蓋過「下一步」的框（寫在後面）', html.indexOf('.next .card {') > 0 && html.indexOf('.next .card {') < html.indexOf('.missing .card {'));
+  Object.assign(st, { date: '2026-12-15', session: 'AM' }); p.pickDoc('A');
+  expect('選醫師：只剩一診也要重選，不可以悄悄換掉時段', st.date === '2026-12-15' && st.session === null, st.date + '｜' + st.session);
+  p.pickDoc('B');
+  expect('選醫師：代診算實際看診的醫師', avail('2026-12-21') === '', avail('2026-12-21'));
+  st.item = p.item('傷口照護');
+  expect('選醫師：只有一位醫師看的項目不受影響', avail('2026-12-15') === 'EVE', avail('2026-12-15'));
+}
+{
+  // 手機自動填入常是 +886 開頭，中文輸入法會打出全形
+  const p = loadPage();
+  [['0912-345-678', '0912345678'], ['+886912345678', '0912345678'], ['+886 912 345 678', '0912345678'], ['+886 0912-345-678', '0912345678'], ['８８６９１２３４５６７８', '0912345678'], ['０９１２３４５６７８', '0912345678'], ['(09)12345678', '0912345678'], ['0212345678', '0212345678']]
+    .forEach(([v, want]) => { p.$('phone').value = v; expect('手機：' + v, p.phoneVal() === want, p.phoneVal()); });
+  p.$('idNumber').value = 'ａ１２３４５６７８９';
+  expect('證件：全形轉半形', p.idVal() === 'A123456789', p.idVal());
+  const max = Number((html.match(/id="phone"[^>]*maxlength="(\d+)"/) || [, 0])[1]);
+  expect('手機：欄位長度放得下「+886 0912-345-678」，不會被截斷', max >= 17, String(max));
+}
+{
+  // 手機時區不在台灣（出國中、時區設錯）也要用台灣時間算
+  process.env.TZ = 'America/New_York';
+  const p = loadPage({ now: new Date(Date.UTC(2026, 11, 14, 23, 30)), holidays: [] }); // 台灣 12/15 07:30
+  const got = [p.ymd(p.days()[0]), p.sessionsOn(p.item('健保門診'), p.parse('2026-12-15')).join(',')].join('｜');
+  process.env.TZ = 'Asia/Taipei';
+  expect('時區：在國外打開也用台灣時間', got === '2026-12-15｜PM,EVE', got);
+}
+{
+  // 底部摘要與送出鈕
+  const p = loadPage(); const st = p.__T.st;
+  p.update();
+  expect('下一步：一開始提示選類別', p.$('send').textContent === '下一步：選擇預約類別', p.$('send').textContent);
+  expect('摘要：還沒選之前不佔位置', p.$('summary').hidden === true);
+  Object.assign(st, { typed: true, isNew: true }); p.$('phone').value = '0912';
+  const all = p.missing();
+  expect('下一步：每一項缺漏都有短標籤', all.length > 0 && all.every(m => m.todo && m.todo.length <= 10), JSON.stringify(all.map(m => m.todo)));
+  p.$('patientName').value = '王小明'; p.update();
+  expect('下一步：填完姓名換成選項目', p.$('send').textContent === '下一步：選擇預約項目', p.$('send').textContent);
+
+  // 格式錯誤：輸入中不顯示，離開欄位才顯示
+  expect('錯誤：輸入中不顯示', p.$('new-err').hidden === true);
+  st.left.add('phone'); p.update();
+  expect('錯誤：離開欄位後就地顯示', p.$('new-err').hidden === false && p.$('new-err').textContent.includes('09 開頭共 10 碼'), p.$('new-err').textContent);
+
+  Object.assign(st, { isNew: false, item: p.item('其他'), date: '2026-12-15', session: 'AM' });
+  p.$('otherPurpose').value = '想做腹部超音波，最近右上腹悶痛'; p.update();
+  expect('摘要：長的看診目的不擠掉日期', p.$('sumText').textContent === '其他・12/15（二）早診・林醫師', p.$('sumText').textContent);
+  Object.assign(p.__T.st, { item: p.item('腸胃鏡／痔瘡諮詢') }); p.update();
+  expect('摘要：只有一位醫師看的項目不寫醫師，375px 才放得下', p.$('sumText').textContent === '腸胃鏡／痔瘡諮詢・12/15（二）早診', p.$('sumText').textContent);
+  expect('送出：填完才是傳送鈕', !p.$('send').textContent.includes('下一步'), p.$('send').textContent);
+
+  Object.assign(st, { change: true, action: '取消', expired: true });
+  p.$('origDate').value = '2026-12-16'; p.$('origSess').value = 'AM'; p.update();
+  expect('取消：摘要不帶先前選的新時段', p.$('sumText').textContent === '取消 12月16日（週三）早診', p.$('sumText').textContent);
+  expect('取消：不顯示時段過期', p.$('status').hidden === true, p.$('status').textContent);
+}
+{
+  const p = loadPage({ noHolidays: true });
+  p.update();
+  expect('停診資料沒載入：一打開就提示，不等填完', p.$('status').hidden === false && p.$('status').textContent.includes('停診資料沒載入'), p.$('status').textContent);
+}
+// 版面：公告與時刻表排在項目之後、日期之前，不把步驟切斷
+expect('版面：公告排在預約項目之後', /#sec-item, #sec-other \{ order: 1; \}/.test(css) && /#notice, #sec-schedule \{ order: 2; \}/.test(css));
+expect('版面：第一個看得到的欄位上方沒有分隔線', css.includes('.row:not([hidden]) ~ .row::before') && !css.includes('.row + .row::before'));
+expect('版面：沒填完的送出鈕不用半透明', !/\.send\.incomplete \{[^}]*opacity/.test(css));
+// 對比：文字對底色至少 4.5:1，淺色、深色都算（停用的灰色日期不算）
+{
+  const block = re => Object.fromEntries([...((css.match(re) || [, ''])[1]).matchAll(/--([\w-]+):\s*([^;]+);/g)].map(m => [m[1], m[2].trim()]));
+  const light = block(/:root \{([\s\S]*?)\n  \}/);
+  const dark = block(/:root\[data-theme="dark"\] \{([\s\S]*?)\n  \}/);
+  const auto = block(/:root:not\(\[data-theme="light"\]\) \{([\s\S]*?)\n    \}/);
+  expect('配色：兩份深色設定一致', JSON.stringify(dark) === JSON.stringify(auto));
+  const rgba = s => s[0] === '#' ? [1, 3, 5].map(i => parseInt(s.substr(i, 2), 16)).concat(1) : s.match(/[\d.]+/g).map(Number);
+  const over = (top, base) => { const [a, b] = [rgba(top), base]; return [0, 1, 2].map(i => a[i] * a[3] + b[i] * (1 - a[3])); };
+  const lum = c => { const v = c.map(x => x / 255).map(x => x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
+  // [文字, 疊在上面的底色由下往上]
+  const PAIRS = [['label2', 'bg'], ['label2', 'card'], ['label2', 'card', 'fill'], ['ret-text', 'card'], ['ret-text', 'card', 'ret-soft'], ['new-text', 'card'], ['new-text', 'card', 'new-soft'],
+    ['ret-text', 'bg', 'ret-soft'], ['new-text', 'bg', 'new-soft'], ['on', 'ret'], ['on', 'new'], ['on', 'doc-a'], ['on', 'doc-b'], ['send-text', 'send'], ['sched-note', 'bg'], ['sched-note', 'card'], ['blue', 'bg'], ['red', 'bg'], ['red', 'card']];
+  [['淺色', light], ['深色', Object.assign({}, light, dark)]].forEach(([mode, v]) => PAIRS.forEach(([fg, ...bgs]) => {
+    const base = bgs.reduce((acc, b) => over(v[b], acc), [255, 255, 255]);
+    const [x, y] = [lum(over(v[fg], base)), lum(base)].sort((a, b) => b - a);
+    const r = (x + .05) / (y + .05);
+    expect('對比（' + mode + '）：' + fg + ' 對 ' + bgs.join('＋') + ' 至少 4.5', r >= 4.5, r.toFixed(2));
+  }));
+  expect('對比：醫師圓點的字跟著深色模式換色', /\.dot \{[^}]*color: var\(--on\)/.test(css));
+  expect('對比：週幾標頭與「休」不用最淺的灰', !/\.cal-head span \{[^}]*--label3/.test(css) && /\.day-off small \{[^}]*--label2/.test(css));
 }
 
 if (fail) { console.log(fail + ' 項沒過'); process.exit(1); }

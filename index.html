@@ -43,22 +43,21 @@
     --card: #FFFFFF;
     --fill: rgba(120, 120, 128, .12);
     --label: #000000;
-    --label2: rgba(60, 60, 67, .62);
+    --label2: rgba(60, 60, 67, .75);
     --label3: rgba(60, 60, 67, .3);
     --sep: rgba(60, 60, 67, .2);
-    --blue: #007AFF;
-    --red: #FF3B30;
-    --red-soft: rgba(255, 59, 48, .06);
-    --ret: #5F8696;
-    --ret-text: #4F7584;
+    --blue: #0066CC;
+    --red: #D70015;
+    --ret: #527888;
+    --ret-text: #446877;
     --ret-soft: rgba(112, 144, 159, .16);
-    --new: #B47A6D;
-    --new-text: #9A6457;
+    --new: #A0685B;
+    --new-text: #8A564A;
     --new-soft: rgba(195, 139, 126, .18);
-    --doc-a: #70909F;
-    --doc-b: #7C8A5A;
+    --doc-a: #5C7B8A;
+    --doc-b: #6B7849;
     --send: #A8623A;
-    --send-text: #FFF8EF;
+    --send-text: #FFFFFF;
     --sched-note: #A8503B;
     --link-orange: #B4530A; --link-orange-hover-bg: #FFF4EA;
     --on: #FFFFFF;
@@ -74,7 +73,7 @@
     :root:not([data-theme="light"]) {
       --bg: #000000; --card: #1C1C1E; --fill: rgba(118, 118, 128, .24);
       --label: #FFFFFF; --label2: rgba(235, 235, 245, .62); --label3: rgba(235, 235, 245, .3); --sep: rgba(84, 84, 88, .6);
-      --blue: #0A84FF; --red: #FF453A; --red-soft: rgba(255, 69, 58, .12);
+      --blue: #0A84FF; --red: #FF453A;
       --ret: #8FB3C3; --ret-text: #8FB3C3; --ret-soft: rgba(143, 179, 195, .2);
       --new: #DDA99C; --new-text: #DDA99C; --new-soft: rgba(221, 169, 156, .2);
       --doc-a: #9CB9C6; --doc-b: #A8B584; --send: #D98A52; --send-text: #2A1D10; --sched-note: #D98468; --on: #1C1C1E; --link-orange: #FFA95E; --link-orange-hover-bg: #2E2620;
@@ -84,7 +83,7 @@
   :root[data-theme="dark"] {
     --bg: #000000; --card: #1C1C1E; --fill: rgba(118, 118, 128, .24);
     --label: #FFFFFF; --label2: rgba(235, 235, 245, .62); --label3: rgba(235, 235, 245, .3); --sep: rgba(84, 84, 88, .6);
-    --blue: #0A84FF; --red: #FF453A; --red-soft: rgba(255, 69, 58, .12);
+    --blue: #0A84FF; --red: #FF453A;
     --ret: #8FB3C3; --ret-text: #8FB3C3; --ret-soft: rgba(143, 179, 195, .2);
     --new: #DDA99C; --new-text: #DDA99C; --new-soft: rgba(221, 169, 156, .2);
     --doc-a: #9CB9C6; --doc-b: #A8B584; --send: #D98A52; --send-text: #2A1D10; --sched-note: #D98468; --on: #1C1C1E; --link-orange: #FFA95E; --link-orange-hover-bg: #2E2620;
@@ -145,7 +144,8 @@
     background: var(--card); border-radius: 14px; padding: 14px; box-shadow: var(--shadow);
     transition: box-shadow .2s var(--ease), background .2s var(--ease);
   }
-  .missing .card { box-shadow: inset 0 0 0 2px var(--red); background: var(--red-soft); }
+  .next .card { box-shadow: inset 0 0 0 2px var(--mode); }
+  .missing .card { box-shadow: inset 0 0 0 2px var(--red); }
 
   /* 分段控制（初診／複診） */
   .seg { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 3px; background: var(--fill); border-radius: 12px; padding: 3px; }
@@ -159,6 +159,10 @@
   #t-return[aria-pressed="true"] { color: var(--ret-text); }
   #t-new[aria-pressed="true"] { color: var(--new-text); }
   #t-change[aria-pressed="true"] { color: var(--ret-text); }
+  /* 指定醫師：放在月曆上方 */
+  .seg.docs { margin-bottom: 14px; }
+  .seg.docs button { font-size: 16px; min-height: 44px; padding: 6px 4px; }
+  .seg.docs button[aria-pressed="true"] { color: var(--mode-text); }
   .row[hidden], .foot[hidden] { display: none; }
 
   /* 選項按鈕 */
@@ -173,7 +177,7 @@
   }
   .opt:active { transform: scale(.96); }
   .opt b { display: block; font-weight: 500; }
-  .opt span { display: block; font-size: 13px; color: var(--label2); }
+  .opt > span { display: block; font-size: 13px; color: var(--label2); }
   /* 選取：同色系淺底＋細框＋右上角勾選，比整塊實色柔和 */
   .opt[aria-pressed="true"] { background: var(--mode-soft); color: var(--mode-text); box-shadow: inset 0 0 0 1.5px var(--mode); }
   .opt[aria-pressed="true"] b { font-weight: 600; }
@@ -189,8 +193,8 @@
   .cal-range { font-size: 17px; font-weight: 600; margin: 0 0 12px; }
   .cal-head, .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
   .cal-head { margin-bottom: 6px; padding-bottom: 6px; border-bottom: .5px solid var(--sep); }
-  .cal-head span { text-align: center; font-size: 13px; font-weight: 600; color: var(--label3); }
-  .cal-head span.we { color: var(--new-text); opacity: .75; }
+  .cal-head span { text-align: center; font-size: 13px; font-weight: 600; color: var(--label2); }
+  .cal-head span.we { color: var(--new-text); }
   .cal > * { display: flex; justify-content: center; }
   .day-btn, .day-off {
     width: 100%; max-width: 46px; aspect-ratio: 1; border-radius: 50%;
@@ -207,8 +211,10 @@
   .day-btn[aria-pressed="true"] { background: var(--mode); color: var(--on); font-weight: 700; }
   .day-off { color: var(--label3); font-weight: 400; }
   .day-btn small, .day-off small { font-size: 12px; letter-spacing: 0; font-weight: 600; }
+  .day-off small { color: var(--label2); }
   .day-btn.mo, .day-off.mo { font-size: 13px; }
   .picked { margin: 12px 0 0; font-size: 15px; color: var(--mode-text); font-weight: 600; min-height: 1.5em; }
+  .picked.none { color: var(--label2); font-weight: 400; }
 
   /* 門診時刻表（參考資訊，可收合） */
   details.ref { background: var(--card); border-radius: 14px; box-shadow: var(--shadow); }
@@ -236,7 +242,7 @@
   .schedule .time { font-size: 12px; line-height: 1.3; color: var(--label2); text-align: center; }
   .schedule .cell { display: flex; align-items: center; justify-content: center; min-height: 34px; }
   .dot {
-    width: 30px; height: 30px; border-radius: 50%; color: #fff; font-size: 13px; font-weight: 600;
+    width: 30px; height: 30px; border-radius: 50%; color: var(--on); font-size: 13px; font-weight: 600;
     display: flex; align-items: center; justify-content: center; flex-shrink: 0;
   }
   .rest { font-size: 14px; color: var(--label2); }
@@ -248,27 +254,18 @@
 
   /* 表單 */
   .hint { color: var(--label2); font-size: 15px; text-align: center; padding: 8px 4px; }
-  .field { display: grid; gap: 6px; }
-  .field + .field { margin-top: 14px; }
-  .field label { font-size: 15px; color: var(--label2); }
-  .field label .sub { display: block; font-size: 13px; }
-  .privacy {
-    margin: 14px 0 0; font-size: 13px; line-height: 1.6; color: var(--label2);
-    background: var(--fill); border-radius: 10px; padding: 10px 12px;
-  }
   input, textarea {
     width: 100%; min-height: 46px; font: inherit; font-size: 17px; color: var(--label); background: var(--fill);
     border: 0; border-radius: 10px; padding: 11px 12px; -webkit-appearance: none; appearance: none;
     transition: box-shadow .2s var(--ease);
   }
-  input[type="date"] { display: block; text-align: left; }
   input:focus, textarea:focus { outline: none; box-shadow: 0 0 0 2px var(--mode); }
   input[aria-invalid="true"] { box-shadow: 0 0 0 2px var(--red); }
   #idNumber { text-transform: uppercase; letter-spacing: .06em; }
   /* 初診資料：iOS 分組清單列（左標籤、右輸入，列間內縮分隔線） */
   .card.rows { padding: 0; overflow: hidden; }
   .row { position: relative; display: grid; grid-template-columns: 6em minmax(0, 1fr); align-items: center; gap: 8px; min-height: 54px; padding: 0 16px; }
-  .row + .row::before { content: ""; position: absolute; top: 0; left: 16px; right: 0; border-top: .5px solid var(--sep); }
+  .row:not([hidden]) ~ .row::before { content: ""; position: absolute; top: 0; left: 16px; right: 0; border-top: .5px solid var(--sep); }
   .row label { font-size: 17px; color: var(--label); }
   .row input { background: transparent; border-radius: 0; padding: 14px 0; min-height: 54px; }
   .row input:focus { box-shadow: none; }
@@ -291,6 +288,7 @@
   .bday[aria-invalid="true"] select { box-shadow: 0 0 0 2px var(--red); }
   .row input[aria-invalid="true"] { box-shadow: none; }
   .foot { font-size: 13px; line-height: 1.6; color: var(--label2); margin: 8px 4px 0; }
+  .foot.err { font-size: 15px; font-weight: 600; color: var(--red); white-space: pre-line; }
   /* 初診：從哪裡知道本診所（可複選）。
      第二層（Google 細項、其他的說明）用同色系淺底色塊包起來，上緣有小箭頭指向觸發它的按鈕，一眼看得出是追問。 */
   .src-sub {
@@ -329,7 +327,7 @@
     transition: background .2s var(--ease);
   }
   .bubble-meta { font-size: 13px; color: var(--label2); text-align: right; margin: 8px 4px 0; }
-  .rev { font-size: 12px; color: var(--label3); margin: -8px 4px 0; }
+  .rev { font-size: 12px; color: var(--label2); margin: -8px 4px 0; }
 
   /* 近期停診與代診公告（時刻表上方） */
   .notice { background: var(--card); border-radius: 12px; padding: 12px 16px; }
@@ -352,16 +350,18 @@
   .bar .inner { max-width: 560px; margin: 0 auto; display: grid; gap: 8px; }
   .summary { font-size: 15px; display: flex; align-items: center; gap: 8px; min-width: 0; }
   .summary .tag { font-size: 13px; padding: 1px 9px; flex: none; }
-  .summary span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; color: var(--label2); }
-  .summary span.ok { color: var(--label); font-weight: 500; }
+  .summary span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-weight: 500; }
+  .summary[hidden] { display: none; }
+  @media (max-width: 340px) { .summary { font-size: 14px; } }
   /* 送出鈕與說明文字沿用 10/14 版本的外觀 */
   .send {
     display: block; text-align: center; text-decoration: none; background: var(--send); color: var(--send-text);
     font-weight: 600; padding: 15px; border-radius: 14px; font-size: 19px; letter-spacing: .06em;
     touch-action: manipulation; transition: transform .1s;
   }
-  .send:not(.incomplete):active { transform: scale(.98); }
-  .send.incomplete { opacity: .55; }
+  .send:active { transform: scale(.98); }
+  /* 還沒填完：淺底的引導鈕，填完才換成柿色的傳送鈕 */
+  .send.incomplete { background: var(--mode-soft); color: var(--mode-text); font-size: 17px; letter-spacing: .02em; }
   .status { font-size: 15px; color: var(--label2); text-align: center; min-height: 1.2em; }
   .status.warn { color: var(--red); font-weight: 600; }
   .status[hidden] { display: none; }
@@ -383,19 +383,19 @@
   .qr-panel h2 { font-size: 22px; line-height: 1.4; margin: 0 0 20px; }
   .qr-panel img { display: block; width: 260px; height: 260px; margin: 0 auto; }
   .qr-panel .tel { font-size: 17px; margin: 20px 0 0; }
-  .qr-panel .tel a { font-weight: 600; }
+  .qr-panel .tel a { color: var(--blue); font-weight: 600; }
   .desk-link { margin-top: 20px; background: var(--card); border: 1px solid var(--sep); border-radius: 12px; padding: 12px 24px; font: inherit; font-size: 17px; font-weight: 600; color: var(--link-orange); cursor: pointer; }
   .desk-link:hover { background: var(--link-orange-hover-bg); }
   @media (hover: hover) and (pointer: fine) { .touch-only { display: none; } .mouse-only { display: inline; } }
 
   /* 依裝置調整版面
-     手機（< 768px）：單欄，步驟、公告、時刻表照原順序往下排，送出列固定在螢幕底部。
+     手機（< 768px）：單欄，公告與時刻表排在選日期之前，送出列固定在螢幕底部。
      平板（768 至 1023px）：仍是單欄，欄寬放大到 640px。
      電腦（≥ 1024px）：左欄填寫步驟，右欄固定顯示停診公告、門診時刻表、傳送內容與送出鈕，捲動時跟著畫面走。
      HTML 裡公告與時刻表放在右欄 aside；手機版用 display: contents 拆開 main 與 aside，再用 order 排回原來的位置。 */
   .steps, .side, .side-scroll { display: contents; }
   .steps > * { order: 3; }
-  #sec-type, #sec-name, #sec-action, #sec-orig { order: 1; }
+  #sec-type, #sec-name, #sec-action, #sec-orig, #sec-item, #sec-other { order: 1; }
   #notice, #sec-schedule { order: 2; }
   #sec-privacy, #sec-preview { order: 4; }
   .rev { order: 5; }
@@ -410,8 +410,7 @@
   @media (hover: hover) and (pointer: fine) {
     .opt:not([aria-pressed="true"]):hover { background: rgba(120, 120, 128, .2); }
     .seg button:not([aria-pressed="true"]):hover { background: rgba(120, 120, 128, .12); }
-    .send:not(.incomplete):hover { filter: brightness(1.08); }
-    .send.incomplete { cursor: default; }
+    .send:hover { filter: brightness(1.08); }
   }
   @media (min-width: 1024px) {
     html { scroll-padding-top: 80px; }
@@ -474,7 +473,7 @@
 
   <section id="sec-name" class="step">
     <h2 class="sec-title">姓名 <span class="req">必填</span></h2>
-    <div class="card"><input id="patientName" maxlength="20" autocomplete="name" aria-label="姓名"></div>
+    <div class="card"><input id="patientName" maxlength="20" autocomplete="name" enterkeyhint="next" aria-label="姓名"></div>
     <p class="foot" id="name-hint" hidden>已帶入上次填的姓名，替家人預約請改成看診的人。</p>
   </section>
 
@@ -498,7 +497,7 @@
 
   <section id="sec-other" class="step" hidden>
     <h2 class="sec-title">看診目的 <span class="req">必填</span></h2>
-    <div class="card"><input id="otherPurpose" maxlength="40" aria-label="看診目的"></div>
+    <div class="card"><input id="otherPurpose" maxlength="40" enterkeyhint="next" aria-label="看診目的"></div>
   </section>
 
   <section id="sec-date" class="step">
@@ -527,8 +526,9 @@
           <select id="bD" aria-label="出生日"></select><span>日</span>
         </div>
       </div>
-      <div class="row" id="row-phone"><label for="phone">手機</label><input id="phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="12"></div>
+      <div class="row" id="row-phone"><label for="phone">手機</label><input id="phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="20"></div>
     </div>
+    <p class="foot err" id="new-err" role="alert" hidden></p>
     <p class="foot" id="foot-id">外籍人士請填居留證號碼或護照號碼。</p>
     <p class="foot">以上資料僅供本診所看診及預約作業使用，<br>您的個人資料我們會依相關個人資料保護規定妥善保管。</p>
   </section>
@@ -604,9 +604,9 @@
     <div class="bar">
       <div class="inner">
         <div class="sent-card" id="sentCard" role="status" hidden><p class="phone-only">請確認已在 LINE 按下「傳送」，<br>收到櫃台回覆才算預約成功。</p><p class="desk-only"><span class="nw">已複製預約內容。</span><span class="nw">請打開 LINE，</span><span class="nw">到「木子澄安診所」聊天室</span><span class="nw">貼上並傳送，</span><span class="nw">收到櫃台回覆</span><span class="nw">才算預約成功。</span></p><button type="button" id="sentOk">知道了</button></div>
-        <div class="summary"><span class="tag" id="sumTag">複診</span><span id="sumText">尚未選擇預約項目</span></div>
-        <a class="send incomplete" id="send" href="#">用 LINE 傳送預約</a>
-        <div class="status warn" id="status" hidden></div>
+        <div class="summary" id="summary" hidden><span class="tag" id="sumTag"></span><span id="sumText"></span></div>
+        <a class="send incomplete" id="send" href="#" role="button">下一步：選擇預約類別</a>
+        <div class="status warn" id="status" role="alert" hidden></div>
         <a class="fallback" id="fallback" href="#" hidden><span class="nw">LINE 顯示錯誤時，</span><span class="nw">點這裡開聊天室，</span><span class="nw touch-only">長按輸入框貼上</span><span class="nw mouse-only">在輸入框按右鍵貼上</span></a>
       </div>
     </div>
@@ -620,7 +620,7 @@ document.write('<script src="holidays.js?v=' + Date.now() + '"><\/script>');
 </script>
 <script>
 // ===== 設定區 =====
-const APP_REVISION = '2026-12-22';
+const APP_REVISION = '2026-12-23';
 const LINE_ID = '@muzichengan';
 // 電腦上沒有辦法用連結叫 LINE 帶入內容（2026-12-03 實測）：瀏覽器打開 line.me/R/ 會被轉到下載頁，
 // line:// 叫起 LINE 電腦版又跳「LINE應用程式專用功能」。所以電腦只複製內容，請病人到 LINE 貼上；
@@ -669,9 +669,10 @@ const COVER = {};
 // ==================
 
 const WK = ['日', '一', '二', '三', '四', '五', '六'];
-// change：取消／改約；action 是「取消」或「改約」
+// change：取消／改約；action 是「取消」或「改約」；doc：病人指定的醫師代號，null 是不限
+// left：已離開的欄位，格式錯誤只在離開後才顯示；ask：按「下一步」後正在請病人填的那一步
 // typed：病人是否已選預約類別。不預設複診，避免初診病人沒注意就以複診送出
-const st = { typed: false, isNew: false, change: false, action: null, item: null, date: null, session: null, tried: false, expired: false, src: new Set(), srcSub: new Set() };
+const st = { typed: false, isNew: false, change: false, action: null, item: null, date: null, session: null, doc: null, expired: false, left: new Set(), ask: null, src: new Set(), srcSub: new Set() };
 // 初診：從哪裡知道本診所。有 sub 的選項，選了才展開第二層（也可複選，不選第二層也可以）。
 const SOURCES = [
 // 排列：主力社群媒體放第一格（第二層細分平台），Google 在旁邊；hint 是按鈕上的小字說明。
@@ -687,6 +688,8 @@ const EXPIRED_MSG = '原本選的時段已截止線上預約，請重新選擇';
 const $ = id => document.getElementById(id);
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+// 手機時區不在台灣（出國、設定錯）時，也用台灣時間判斷今天與截止
+function nowTW() { const n = new Date(); return new Date(n.getTime() + (n.getTimezoneOffset() + 480) * 60000); }
 function ymd(d) {
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
@@ -694,7 +697,7 @@ function parse(s) { const [y, m, d] = s.split('-').map(Number); return new Date(
 function dateLabel(s) { const d = parse(s); return (d.getMonth() + 1) + '月' + d.getDate() + '日（週' + WK[d.getDay()] + '）'; }
 // 當天這一診已過截止時間（門診開始前 CUTOFF_MIN 分鐘）
 function sessionClosed(s, d) {
-  const now = new Date();
+  const now = nowTW();
   if (ymd(d) !== ymd(now)) return false;
   const [h, m] = SESSION_TIME[s].split(' - ')[0].split(':').map(Number);
   return now.getHours() * 60 + now.getMinutes() >= h * 60 + m - CUTOFF_MIN;
@@ -710,8 +713,12 @@ function sessionsOn(item, d) {
   if (HOLIDAYS.includes(key)) return [];
   return baseSessions(d).filter(s => !HOLIDAYS.includes(key + ' ' + S[s]) && !sessionClosed(s, d) && (!item.doc || docCode(s, d) === item.doc));
 }
+// 病人目前的條件（項目＋指定醫師）下，這一天約得到的時段。只有一位醫師看的項目不再篩
+function availOn(d) {
+  return st.item ? sessionsOn(st.item, d).filter(s => !st.doc || st.item.doc || docCode(s, d) === st.doc) : [];
+}
 function days() {
-  const t = new Date(); t.setHours(0, 0, 0, 0);
+  const t = nowTW(); t.setHours(0, 0, 0, 0);
   const out = [];
   for (let i = BOOK_FROM_DAYS; i <= BOOK_DAYS; i++) { const d = new Date(t); d.setDate(t.getDate() + i); out.push(d); }
   return out;
@@ -725,7 +732,7 @@ function btn(html, pressed, onClick, cls) {
 }
 // 時刻表要列哪幾張：換班表前新舊都列，換了之後只列新的
 function schedTables() {
-  if (docOn(new Date()) === DOC_NEXT) return [['', DOC_NEXT]];
+  if (docOn(nowTW()) === DOC_NEXT) return [['', DOC_NEXT]];
   const [y, m, d] = DOC_NEXT.from.split('-').map(Number);
   const last = new Date(y, m - 1, d - 1);
   return [['到 ' + last.getFullYear() + ' 年 ' + (last.getMonth() + 1) + ' 月 ' + last.getDate() + ' 日', DOC], [y + ' 年 ' + m + ' 月 ' + d + ' 日起', DOC_NEXT]];
@@ -744,8 +751,8 @@ function renderSchedule() {
 }
 // 今天起 BOOK_DAYS 天內的停診與代診，依日期排列
 function renderNotice() {
-  const from = ymd(new Date());
-  const end = new Date(); end.setDate(end.getDate() + BOOK_DAYS); const to = ymd(end);
+  const from = ymd(nowTW());
+  const end = nowTW(); end.setDate(end.getDate() + BOOK_DAYS); const to = ymd(end);
   const rows = [];
   // 同一天停的診併成一行（午診、晚診）；那天的門診全停就算整天
   const byDate = {};
@@ -784,16 +791,17 @@ function renderNotice() {
 }
 function hint(text) { const p = document.createElement('div'); p.className = 'hint'; p.textContent = text; return p; }
 
-// 選完後帶到下一個步驟
+function toSec(id) {
+  requestAnimationFrame(() => $(id).scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' }));
+}
+// 選完後帶到下一個還沒完成的步驟，都完成了就不捲動。兩個例外照順序往下帶：
+// 選完類別停在姓名，病人才看得到帶入的是誰；選完時段後面只剩選填欄位，要讓病人知道有這些可以填
 function goNext(fromId) {
   const order = ['sec-type', 'sec-name', 'sec-action', 'sec-orig', 'sec-item', 'sec-other', 'sec-date', 'sec-session', 'sec-new', 'sec-note'];
-  for (let i = order.indexOf(fromId) + 1; i < order.length; i++) {
-    const el = $(order[i]);
-    if (!el.hidden) {
-      requestAnimationFrame(() => el.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' }));
-      return;
-    }
-  }
+  const rest = order.slice(order.indexOf(fromId) + 1).filter(id => !$(id).hidden);
+  const bad = new Set(missing().map(m => m.sec));
+  const to = fromId === 'sec-type' ? rest[0] : rest.find(id => bad.has(id)) || (fromId === 'sec-session' ? rest[0] : null);
+  if (to) toSec(to);
 }
 
 const cancelling = () => st.change && st.action === '取消';
@@ -806,14 +814,23 @@ function renderActions() {
   })));
 }
 
+// 換項目或換醫師後，原本選的日期時段還約得到就留著；時段約不到就請病人重選，不自動換成別診，免得沒注意就送出
+function settle() {
+  const ss = st.date ? availOn(parse(st.date)) : [];
+  if (!ss.length) { st.date = null; st.session = null; }
+  else if (!ss.includes(st.session)) st.session = null;
+}
+function pickItem(it) {
+  if (st.item === it) return;
+  st.item = it; st.expired = false;
+  settle(); renderAll(); goNext('sec-item');
+}
+function pickDoc(code) { st.doc = code; settle(); renderAll(); }
+// 按鈕窄時只在詞與詞之間換行
+function itemLabel(it) { return (it.label || it.name).replace(/（.+|[^／與（]+[／與]?/g, '<span class="nw">$&</span>'); }
 function renderItems() {
   const box = $('items'); box.innerHTML = '';
-  ITEMS.forEach(it => box.appendChild(btn('<b>' + (it.label || it.name) + '</b>', st.item === it, () => {
-    const changed = st.item !== it;
-    if (changed) { st.item = it; st.date = null; st.session = null; st.expired = false; }
-    renderAll();
-    if (changed) goNext('sec-item');
-  })));
+  ITEMS.forEach(it => box.appendChild(btn('<b>' + itemLabel(it) + '</b>', st.item === it, () => pickItem(it))));
 }
 
 function renderDates() {
@@ -825,6 +842,13 @@ function renderDates() {
     r.onclick = () => location.reload();
     box.appendChild(r);
     return;
+  }
+  if (!st.item.doc) {
+    const seg = document.createElement('div'); seg.className = 'seg docs';
+    seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', '指定醫師');
+    [[null, '不限醫師']].concat(Object.keys(DOCTORS).map(c => [c, DOCTORS[c].name[0] + '醫師']))
+      .forEach(([c, text]) => seg.appendChild(btn(text, st.doc === c, () => pickDoc(c), 'doc-btn')));
+    box.appendChild(seg);
   }
   const list = days();
   const first = list[0], last = list[list.length - 1];
@@ -841,7 +865,7 @@ function renderDates() {
   const cal = document.createElement('div'); cal.className = 'cal';
   const pad = first.getDay(); // 週日開頭
   for (let i = 0; i < pad; i++) cal.appendChild(document.createElement('span'));
-  const todayKey = ymd(new Date());
+  const todayKey = ymd(nowTW());
   list.forEach((d, idx) => {
     const key = ymd(d);
     const showMonth = idx === 0 || d.getDate() === 1;
@@ -850,12 +874,13 @@ function renderDates() {
     const closed = HOLIDAYS.includes(key) || baseSessions(d).every(s => HOLIDAYS.includes(key + ' ' + S[s]));
     const inner = label + (closed ? '<small>休</small>' : key === todayKey ? '<small>今天</small>' : '');
     const cell = document.createElement('div');
-    if (sessionsOn(st.item, d).length) {
+    if (availOn(d).length) {
       const b = btn(inner, st.date === key, () => {
-        // 這天只有一個時段可選就直接選好，跳過時段步驟
-        const ss = sessionsOn(st.item, d);
-        st.date = key; st.session = ss.length === 1 ? ss[0] : null; st.expired = false;
-        renderAll(); goNext(st.session ? 'sec-session' : 'sec-date');
+        // 這天只有一個時段可選就直接選好，一樣帶到時段那一步，讓病人看到時間與醫師
+        const ss = availOn(d);
+        if (st.date !== key) { st.date = key; st.session = ss.length === 1 ? ss[0] : null; }
+        st.expired = false;
+        renderAll(); toSec('sec-session');
       },'day-btn' + (key === todayKey ? ' today' : '') + (showMonth ? ' mo' : ''));
       b.setAttribute('aria-label', dateLabel(key));
       cell.appendChild(b);
@@ -869,11 +894,13 @@ function renderDates() {
   box.appendChild(cal);
 
   const picked = document.createElement('p'); picked.className = 'picked';
-  picked.textContent = st.date ? '已選：' + dateLabel(st.date) : '灰色日期沒有開放這個項目，標「休」是診所休診';
-  if (!st.date) picked.style.color = 'var(--label2)', picked.style.fontWeight = '400';
+  if (st.date) picked.innerHTML = '<span class="nw">已選：' + dateLabel(st.date) + '</span>' + (st.session ? '<span class="nw">' + S[st.session] + '・' + doctorShort() + '</span>' : '');
+  else { picked.className = 'picked none'; picked.innerHTML = '<span class="nw">灰色日期不能預約，</span><span class="nw">標「休」是診所休診</span>'; }
   box.appendChild(picked);
 }
 
+// 已選時段的醫師，例：林醫師
+function doctorShort() { return doctorOf(st.session, parse(st.date))[0] + '醫師'; }
 function checkinNote() {
   if (st.item && st.item.name === '自費點滴') return '自費點滴請於門診結束前 60 分鐘報到';
   return st.isNew ? '初診請於門診結束前 30 分鐘報到' : '複診請於門診結束前 10 分鐘報到';
@@ -884,7 +911,7 @@ function renderSessions() {
   if (!st.date) { box.appendChild(hint('請先選擇日期')); return; }
   const grid = document.createElement('div'); grid.className = 'grid sessions';
   const d = parse(st.date);
-  sessionsOn(st.item, d).forEach(s => grid.appendChild(btn('<b>' + S[s] + '</b><span>' + SESSION_TIME[s] + '</span><span>' + doctorOf(s, d)[0] + '醫師</span>', st.session === s, () => {
+  availOn(d).forEach(s => grid.appendChild(btn('<b>' + S[s] + '</b><span>' + SESSION_TIME[s] + '</span><span>' + doctorOf(s, d)[0] + '醫師</span>', st.session === s, () => {
     const changed = st.session !== s;
     st.session = s; st.expired = false; renderAll();
     if (changed) goNext('sec-session');
@@ -894,17 +921,23 @@ function renderSessions() {
 
 // 改約／取消：原本預約的日期與時段。範圍是今天起 60 天，不扣停診日（原本約好之後才公告停診的也要選得到）
 const ORIG_DAYS = 60;
+// 換班表前就約好的，可能是照舊班表約的，所以換表後 BOOK_DAYS 天內新舊班表的時段都列，不然病人選不到自己約的那一診
+function origSessions(d) {
+  const late = parse(DOC_NEXT.from); late.setDate(late.getDate() + BOOK_DAYS);
+  const docs = ymd(d) < DOC_NEXT.from ? [DOC] : d < late ? [DOC, DOC_NEXT] : [DOC_NEXT];
+  return Object.keys(S).filter(s => docs.some(x => DOCTORS[x[s][d.getDay()]]));
+}
 function fillOrig() {
-  const t = new Date(); t.setHours(0, 0, 0, 0);
+  const t = nowTW(); t.setHours(0, 0, 0, 0);
   let html = '<option value="">－ 選擇日期 －</option><option value="unknown">不記得，請櫃台幫我查</option>';
-  for (let i = 0; i <= ORIG_DAYS; i++) { const d = new Date(t); d.setDate(t.getDate() + i); html += '<option value="' + ymd(d) + '">' + dateLabel(ymd(d)) + '</option>'; }
+  for (let i = 0; i <= ORIG_DAYS; i++) { const d = new Date(t); d.setDate(t.getDate() + i); if (origSessions(d).length) html += '<option value="' + ymd(d) + '">' + dateLabel(ymd(d)) + '</option>'; }
   const keep = $('origDate').value;
   $('origDate').innerHTML = html; $('origDate').value = keep;
   fillOrigSess();
 }
 function fillOrigSess() {
   const v = $('origDate').value, keep = $('origSess').value;
-  const ss = v && v !== 'unknown' ? baseSessions(parse(v)) : [];
+  const ss = v && v !== 'unknown' ? origSessions(parse(v)) : [];
   $('origSess').hidden = !ss.length;
   $('origSess').innerHTML = (ss.length > 1 ? '<option value="">－ 時段 －</option>' : '') + ss.map(s => '<option value="' + s + '">' + S[s] + '</option>').join('');
   $('origSess').value = ss.includes(keep) ? keep : ss.length === 1 ? ss[0] : '';
@@ -916,8 +949,9 @@ function origText() {
   if (!v || !S[$('origSess').value]) return '';
   return dateLabel(v) + S[$('origSess').value];
 }
-function phoneVal() { return $('phone').value.replace(/[\s-]/g, ''); }
-function idVal() { return $('idNumber').value.replace(/\s/g, '').toUpperCase(); }
+// 全形轉半形（中文輸入法常打出全形）；手機自動填入常是 +886 開頭，換回 0
+function phoneVal() { return $('phone').value.normalize('NFKC').replace(/\D/g, '').replace(/^8860?(?=9)/, '0'); }
+function idVal() { return $('idNumber').value.normalize('NFKC').replace(/\s/g, '').toUpperCase(); }
 // 身分證與新式居留證（英文字母＋1/2/8/9＋8 碼數字）做檢查碼驗證；其他格式視為舊式居留證或護照
 function idProblem(v) {
   if (!v) return '請填寫身分證字號（外籍人士填居留證或護照號碼）';
@@ -934,7 +968,7 @@ function idProblem(v) {
 }
 // 年份由今年往前排，空白選項放在民國 60 年前面，手機選單一打開就停在中間年齡層，不必從今年一路滑下去
 function fillBirthday() {
-  const y0 = new Date().getFullYear();
+  const y0 = nowTW().getFullYear();
   const opt = (v, t) => '<option value="' + v + '">' + t + '</option>';
   let ys = '';
   for (let y = y0; y >= 1912; y--) {
@@ -1033,34 +1067,33 @@ function message() {
   return lines.join('\n');
 }
 
-// 回傳所有缺漏，依畫面由上而下排序
+// 回傳所有缺漏，依畫面由上而下排序。todo 是「下一步」按鈕上的短句；err 代表填錯或失效，要用紅色提示，不是單純還沒填
 function missing() {
   const list = [];
-  if (!st.typed) list.push({ sec: 'sec-type', msg: '請選擇預約類別：複診、初診或取消／改約' });
-  if (!$('patientName').value.trim()) list.push({ sec: 'sec-name', input: 'patientName', msg: '請填寫姓名' });
-  if (st.change && !st.action) list.push({ sec: 'sec-action', msg: '請選擇要取消還是改約' });
-  if (st.change && !$('origDate').value) list.push({ sec: 'sec-orig', input: 'origAppt', msg: '請選擇原本預約的日期（不記得可選「不記得」）' });
-  else if (st.change && !origText()) list.push({ sec: 'sec-orig', input: 'origAppt', msg: '請選擇原本預約的時段' });
+  const need = (sec, todo, msg, input, err) => list.push({ sec, todo, msg, input, err: !!err });
+  if (!st.typed) need('sec-type', '選擇預約類別', '請選擇預約類別：複診、初診或取消／改約');
+  if (!$('patientName').value.trim()) need('sec-name', '填寫姓名', '請填寫姓名', 'patientName');
+  if (st.change && !st.action) need('sec-action', '選擇取消或改約', '請選擇要取消還是改約');
+  if (st.change && !$('origDate').value) need('sec-orig', '選擇原預約日期', '請選擇原本預約的日期（不記得可選「不記得」）', 'origAppt');
+  else if (st.change && !origText()) need('sec-orig', '選擇原預約時段', '請選擇原本預約的時段', 'origAppt');
   if (!cancelling()) {
-    if (!DATA_OK) list.push({ sec: 'sec-date', msg: NO_DATA_MSG });
-    if (!st.item) list.push({ sec: 'sec-item', msg: '請選擇預約項目' });
-    if (st.item && st.item.custom && !$('otherPurpose').value.trim()) list.push({ sec: 'sec-other', input: 'otherPurpose', msg: '請填寫看診目的' });
-    if (!st.date) list.push({ sec: 'sec-date', msg: st.expired ? EXPIRED_MSG : '請選擇日期' });
-    if (!st.session) list.push({ sec: 'sec-session', msg: st.expired ? EXPIRED_MSG : '請選擇時段' });
+    if (!DATA_OK) need('sec-date', '重新整理網頁', NO_DATA_MSG, null, true);
+    if (!st.item) need('sec-item', '選擇預約項目', '請選擇預約項目');
+    if (st.item && st.item.custom && !$('otherPurpose').value.trim()) need('sec-other', '填寫看診目的', '請填寫看診目的', 'otherPurpose');
+    if (!st.date) need('sec-date', st.expired ? '重新選擇日期' : '選擇日期', st.expired ? EXPIRED_MSG : '請選擇日期', null, st.expired);
+    if (!st.session) need('sec-session', st.expired ? '重新選擇時段' : '選擇時段', st.expired ? EXPIRED_MSG : '請選擇時段', null, st.expired && st.date);
   }
+  const some = ['bY', 'bM', 'bD'].some(id => $(id).value), bv = birthVal();
   if (st.isNew) {
     const idp = idProblem(idVal());
-    if (idp) list.push({ sec: 'sec-new', input: 'idNumber', msg: idp });
-    const bv = birthVal();
-    if (!bv) list.push({ sec: 'sec-new', input: 'birthday', msg: '請選擇出生日期的年、月、日' });
-    else if (bv > ymd(new Date())) list.push({ sec: 'sec-new', input: 'birthday', msg: '出生日期不能晚於今天，請再確認' });
-    if (!/^09\d{8}$/.test(phoneVal())) list.push({ sec: 'sec-new', input: 'phone', msg: phoneVal() ? '手機號碼格式不對，請填 09 開頭共 10 碼' : '請填寫手機' });
-  } else {
+    if (idp) need('sec-new', idVal() ? '修正證件號碼' : '填寫身分證字號', idp, 'idNumber', idVal());
+    if (!bv) need('sec-new', '選擇出生日期', '請選擇出生日期的年、月、日', 'birthday', some);
+  } else if (some && !bv) {
     // 選填的生日：只選了一半不送出，免得櫃台拿到殘缺的日期
-    const n = ['bY', 'bM', 'bD'].filter(id => $(id).value).length;
-    if (n && n < 3) list.push({ sec: 'sec-new', input: 'birthday', msg: '生日請把年、月、日都選好，或全部留空' });
-    else if (birthVal() > ymd(new Date())) list.push({ sec: 'sec-new', input: 'birthday', msg: '出生日期不能晚於今天，請再確認' });
+    need('sec-new', '選完生日', '生日請把年、月、日都選好，或全部留空', 'birthday', true);
   }
+  if (bv > ymd(nowTW())) need('sec-new', '修正出生日期', '出生日期不能晚於今天，請再確認', 'birthday', true);
+  if (st.isNew && !/^09\d{8}$/.test(phoneVal())) need('sec-new', phoneVal() ? '修正手機號碼' : '填寫手機', phoneVal() ? '手機號碼格式不對，請填 09 開頭共 10 碼' : '請填寫手機', 'phone', phoneVal());
   return list;
 }
 
@@ -1086,38 +1119,58 @@ function update() {
   $('preview').textContent = message();
   const miss = missing();
   const a = $('send');
-  document.querySelectorAll('section.missing').forEach(s => s.classList.remove('missing'));
+  document.querySelectorAll('section.missing, section.next').forEach(s => s.classList.remove('missing', 'next'));
   ['patientName', 'origAppt', 'idNumber', 'birthday', 'phone', 'otherPurpose'].forEach(id => $(id).removeAttribute('aria-invalid'));
   markDone(miss);
 
   const parts = [];
   if (cancelling()) { if (origText()) parts.push('取消 ' + origText()); }
-  else if (st.item) parts.push(itemText());
-  if (st.date) { const d = parse(st.date); parts.push((d.getMonth() + 1) + '/' + d.getDate() + '（' + WK[d.getDay()] + '）' + (st.session ? S[st.session] : '')); }
+  else {
+    if (st.item) parts.push(st.item.name);
+    if (st.date) { const d = parse(st.date); parts.push((d.getMonth() + 1) + '/' + d.getDate() + '（' + WK[d.getDay()] + '）' + (st.session ? S[st.session] : '')); }
+    if (st.session && !st.item.doc) parts.push(doctorShort()); // 只有一位醫師看的項目不寫，窄螢幕才放得下
+  }
   $('sumTag').textContent = modeName();
-  // 電腦只複製，按鈕寫「複製」；手機由 LINE 帶入，寫「用 LINE 傳送」
-  $('send').textContent = (IS_DESKTOP ? '複製' : '用 LINE 傳送') + (st.change ? (st.action || '取消／改約') : '預約') + (IS_DESKTOP ? '內容' : '');
-  $('sumText').textContent = parts.length ? parts.join('・') : cancelling() ? '尚未填寫原本預約' : '尚未選擇預約項目';
-  $('sumText').className = parts.length ? 'ok' : '';
+  $('sumText').textContent = parts.join('・');
+  $('summary').hidden = !parts.length;
+
+  // 填錯或失效的才用紅色：欄位離開後才顯示，訊息放在欄位下方；時段過期、停診資料沒載入放在送出鈕下方
+  const errs = miss.filter(m => m.err && (!m.input || st.left.has(m.input)));
+  errs.forEach(m => { $(m.sec).classList.add('missing'); if (m.input) $(m.input).setAttribute('aria-invalid', 'true'); });
+  const inNew = errs.filter(m => m.sec === 'sec-new').map(m => m.msg).join('\n');
+  if ($('new-err').textContent !== inNew) $('new-err').textContent = inNew;
+  $('new-err').hidden = !inNew;
+  const top = errs.find(m => !m.input);
+  $('status').hidden = !top;
+  if (top) $('status').textContent = top.msg;
+  // 按過「下一步」的那一步，填完之前用同色系外框標出來
+  if (st.ask && miss.some(m => m.sec === st.ask)) $(st.ask).classList.add('next'); else st.ask = null;
 
   $('fallback').hidden = !!miss.length;
-  // 狀態列只在按過送出、還有缺漏時顯示，平常不佔底部空間
-  // 已選的時段過期時，就算還沒按過送出也要提示
-  $('status').hidden = !(miss.length && (st.tried || st.expired));
-  if (st.expired && !st.tried) $('status').textContent = EXPIRED_MSG;
+  a.classList.toggle('incomplete', !!miss.length);
   if (miss.length) {
-    a.classList.add('incomplete'); a.href = '#';
-    if (st.tried) {
-      miss.forEach(m => { $(m.sec).classList.add('missing'); if (m.input) $(m.input).setAttribute('aria-invalid', 'true'); });
-      $('status').textContent = miss[0].msg + (miss.length > 1 ? '（還有 ' + (miss.length - 1) + ' 項未完成）' : '');
-    }
+    // 還沒填完時，按鈕直接說下一步要做什麼，按了就帶過去
+    a.textContent = '下一步：' + miss[0].todo;
+    a.setAttribute('role', 'button'); a.href = '#';
   } else {
-    a.classList.remove('incomplete');
+    // 電腦只複製，按鈕寫「複製」；手機由 LINE 帶入，寫「用 LINE 傳送」
+    a.textContent = (IS_DESKTOP ? '複製' : '用 LINE 傳送') + (st.change ? st.action : '預約') + (IS_DESKTOP ? '內容' : '');
+    a.removeAttribute('role');
     a.href = IS_DESKTOP ? '#' : oaMessageUrl(message());
     $('fallback').href = CHAT_URL;
   }
 }
 function modeName() { return !st.typed ? '未選類別' : st.change ? (st.action || '取消改約') : st.isNew ? '初診' : '複診'; }
+// 重畫會換掉整組按鈕，用鍵盤或報讀軟體操作時焦點會掉回頁首，重畫後放回同一顆
+function keepFocus(draw) {
+  const el = document.activeElement;
+  const box = el && el.tagName === 'BUTTON' && el.closest('#actions, #items, #dates, #sessions, #sources');
+  const key = b => b.getAttribute('aria-label') || b.innerHTML;
+  const k = box && key(el);
+  draw();
+  const again = box && [...box.querySelectorAll('button')].find(b => key(b) === k);
+  if (again) again.focus({ preventScroll: true });
+}
 function renderAll() {
   document.body.classList.toggle('is-new', st.isNew);
   $('t-return').setAttribute('aria-pressed', String(st.typed && !st.isNew && !st.change));
@@ -1135,7 +1188,8 @@ function renderAll() {
   $('sec-action').hidden = $('sec-orig').hidden = !st.change;
   ['sec-item', 'sec-date', 'sec-session'].forEach(id => { $(id).hidden = cancelling(); });
   $('sec-other').hidden = cancelling() || !(st.item && st.item.custom);
-  renderActions(); renderItems(); renderDates(); renderSessions(); renderSources(); update();
+  keepFocus(() => { renderActions(); renderItems(); renderDates(); renderSessions(); renderSources(); });
+  update();
 }
 
 // 送出時一律先把預約內容複製到剪貼簿，oaMessage 帶入失敗時病人仍可到聊天室貼上
@@ -1169,8 +1223,23 @@ function pickType(isNew, change) {
 $('t-return').onclick = () => pickType(false, false);
 $('t-new').onclick = () => pickType(true, false);
 $('t-change').onclick = () => pickType(false, true);
-['patientName', 'idNumber', 'phone', 'note', 'otherPurpose', 'srcOther'].forEach(id => $(id).addEventListener('input', update));
-['bY', 'bM', 'bD'].forEach(id => $(id).addEventListener('change', () => { if (id !== 'bD') fillDays(); update(); }));
+['patientName', 'idNumber', 'phone', 'note', 'otherPurpose', 'srcOther'].forEach(id => $(id).addEventListener('input', () => { st.left.delete(id); update(); }));
+// 離開欄位後才提示填錯。晚一點顯示：錯誤文字會把下面的按鈕往下推，立刻顯示會讓正在點的那一下落空
+['idNumber', 'phone'].forEach(id => $(id).addEventListener('blur', () => setTimeout(() => {
+  if (document.activeElement !== $(id)) { st.left.add(id); update(); }
+}, 250)));
+// 三格都選了才檢查生日，選到一半不提示
+['bY', 'bM', 'bD'].forEach(id => $(id).addEventListener('change', () => {
+  if (id !== 'bD') fillDays();
+  st.left[birthVal() ? 'add' : 'delete']('birthday');
+  update();
+}));
+// 鍵盤的「下一步」：收起鍵盤並帶到下一步。注音選字也會送出 Enter，選字中不處理
+[['patientName', 'sec-name'], ['otherPurpose', 'sec-other'], ['idNumber'], ['phone'], ['srcOther']].forEach(([id, sec]) => $(id).addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return;
+  e.preventDefault(); $(id).blur();
+  if (sec && $(id).value.trim()) goNext(sec);
+}));
 fillBirthday();
 fillOrig();
 $('origDate').addEventListener('change', () => { fillOrigSess(); update(); });
@@ -1192,7 +1261,7 @@ function revalidate() {
 // 平常整頁重畫會讓電腦上用 Tab 鍵選到一半的焦點跳掉、打開的下拉選單被關掉
 let lastSig = '';
 function refresh(force) {
-  const now = new Date();
+  const now = nowTW();
   const sig = ymd(now) + Object.keys(S).map(s => sessionClosed(s, now) ? 1 : 0).join('');
   const before = st.date + st.session;
   revalidate();
@@ -1230,11 +1299,19 @@ let savedName = '';
 try { savedName = localStorage.getItem(NAME_KEY) || ''; } catch (e) {}
 if (savedName) $('patientName').value = savedName;
 $('name-hint').hidden = !savedName;
+// 帶入的姓名還沒改過時，點進欄位就全選，替家人預約可以直接打新的名字
+$('patientName').addEventListener('focus', () => { if (!$('name-hint').hidden) setTimeout(() => $('patientName').select(), 0); });
 $('patientName').addEventListener('input', () => {
   $('name-hint').hidden = true;
   try { localStorage.setItem(NAME_KEY, $('patientName').value.trim()); } catch (e) {}
 });
 
+// 焦點放到要填的那一格：輸入框本身，或那一步裡第一個還沒選的選單、按鈕
+function focusStep(m) {
+  const box = $(m.input || m.sec);
+  const el = box.tagName === 'INPUT' ? box : [...box.querySelectorAll('select, button')].find(x => !x.hidden && (x.tagName === 'BUTTON' || !x.value));
+  if (el) el.focus({ preventScroll: true });
+}
 $('send').addEventListener('click', e => {
   const before = st.expired;
   revalidate();
@@ -1242,11 +1319,12 @@ $('send').addEventListener('click', e => {
   const miss = missing();
   if (miss.length) {
     e.preventDefault();
-    st.tried = true;
-    update();
+    miss.forEach(m => { if (m.err && m.input) st.left.add(m.input); });
     const first = miss[0];
-    $(first.sec).scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
-    if (first.input) setTimeout(() => $(first.input).focus({ preventScroll: true }), 350);
+    st.ask = first.sec;
+    update();
+    focusStep(first); // 要在點擊當下就聚焦，iOS 才會跳出鍵盤
+    toSec(first.sec);
     return;
   }
   // 手機不攔截預設行為：由連結本身跳到 oaMessage，LINE 會把內容帶入輸入框；電腦只複製，不跳轉
