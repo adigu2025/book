@@ -239,6 +239,7 @@
     width: 30px; height: 30px; border-radius: 50%; color: #fff; font-size: 13px; font-weight: 600;
     display: flex; align-items: center; justify-content: center; flex-shrink: 0;
   }
+  .rest { font-size: 14px; color: var(--label2); }
   .dot-a { background: var(--doc-a); }
   .dot-b { background: var(--doc-b); }
   .schedule-note { color: var(--sched-note); font-weight: 600; font-size: 14px; margin: 12px 0 0; }
@@ -646,7 +647,7 @@ const SESSION_TIME = { AM: '08:00 - 12:00', PM: '14:30 - 17:30', EVE: '18:00 - 2
 const DOCTORS = { A: { name: '李品翰醫師', dept: '急診外傷科' }, B: { name: '林彥廷醫師', dept: '肝膽胃腸科' } };
 const DOC = { AM: 'BABABBA', PM: '-ABABA-', EVE: '-BABAA-' };
 // 下一版班表，從 from 那天起自動取代 DOC。官網（muzichengan 的 schedule.ts）也讀這兩行，格式要維持一行一個。
-const DOC_NEXT = { from: '2027-01-01', AM: '-ABAABA', PM: '-ABABA-', EVE: '-BABBA-' };
+const DOC_NEXT = { from: '2027-01-01', AM: '-ABAABA', PM: '-ABBBA-', EVE: '-BABBA-' };
 // doc：只有這位醫師看的項目（A 或 B）；沒寫代表兩位醫師都可以看。
 const ITEMS = [
   { name: '健保門診' },
@@ -738,7 +739,7 @@ function renderSchedule() {
     Object.keys(S).map(s => {
       const [from, to] = SESSION_TIME[s].split(' - ');
       return '<div class="time">' + S[s][0] + '<br>' + from + '<br>' + to + '</div>' + [...doc[s]].map(c => '<div class="cell">' +
-        (DOCTORS[c] ? '<span class="dot dot-' + c.toLowerCase() + '">' + DOCTORS[c].name[0] + '</span>' : '') + '</div>').join('');
+        (DOCTORS[c] ? '<span class="dot dot-' + c.toLowerCase() + '">' + DOCTORS[c].name[0] + '</span>' : '<span class="rest">休</span>') + '</div>').join('');
     }).join('')).join('');
 }
 // 今天起 BOOK_DAYS 天內的停診與代診，依日期排列

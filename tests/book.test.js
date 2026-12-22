@@ -174,7 +174,7 @@ const on = (name, date) => P.sessionsOn(P.item(name), P.parse(date)).join(',');
   ['代診醫師名字', P.doctorOf('EVE', P.parse('2026-12-21')), '李品翰醫師'],
 ].forEach(([name, got, want]) => expect('排班：' + name, got === want, '得到「' + got + '」，應該是「' + want + '」'));
 
-// 2027-01-01 起換新班表（YT 2026-12-22）：週日固定休診；週四早診李醫師，午診、晚診林醫師
+// 2027-01-01 起換新班表（YT 2026-12-22）：週日固定休診；週三午診改林醫師；週四早診李醫師，午診、晚診林醫師
 {
   const p = loadPage({ now: new Date(2026, 11, 22, 7, 0), holidays: [] });
   const who = (d, item) => p.sessionsOn(p.item(item || '健保門診'), p.parse(d)).map(s => s + p.doctorOf(s, p.parse(d))[0]).join(',');
@@ -186,7 +186,9 @@ const on = (name, date) => P.sessionsOn(P.item(name), P.parse(date)).join(',');
     ['1/3 週日休診', who('2027-01-03'), ''],
     ['1/4 週一不變', who('2027-01-04'), 'AM李,PM李,EVE林'],
     ['1/5 週二不變', who('2027-01-05'), 'AM林,PM林,EVE李'],
-    ['1/6 週三不變', who('2027-01-06'), 'AM李,PM李,EVE林'],
+    ['12/30 週三照舊班表', who('2026-12-30'), 'AM李,PM李,EVE林'],
+    ['1/6 週三午診改林醫師', who('2027-01-06'), 'AM李,PM林,EVE林'],
+    ['1/6 腸胃鏡諮詢多了午診', who('2027-01-06', '腸胃鏡／痔瘡諮詢'), 'PM林,EVE林'],
     ['1/7 週四新班表', who('2027-01-07'), 'AM李,PM林,EVE林'],
     ['1/7 腸胃鏡諮詢只有午診晚診', who('2027-01-07', '腸胃鏡／痔瘡諮詢'), 'PM林,EVE林'],
     ['1/7 傷口照護只有早診', who('2027-01-07', '傷口照護'), 'AM李'],
@@ -195,6 +197,9 @@ const on = (name, date) => P.sessionsOn(P.item(name), P.parse(date)).join(',');
   const after = loadPage({ now: new Date(2027, 0, 1, 7, 0), holidays: [] });
   const t = after.schedTables();
   expect('時刻表：1/1 起只列新班表', t.length === 1 && t[0][1].AM === '-ABAABA', JSON.stringify(t));
+  // 週六、週日沒門診的格子都寫「休」，兩天顯示方式一致（YT 2026-12-22）
+  const cells = after.$('schedule').innerHTML.split('<div class="time">').slice(1).map(r => r.split('<div class="cell">').slice(1).map(c => c.replace(/<[^>]+>/g, '')).join(''));
+  expect('時刻表：週末沒門診的格子都寫休', cells.join(',') === '休李林李李林李,休李林林林李休,休林李林林李休', cells.join(','));
 }
 
 // 近期停診公告：整天停診但那天本來只有一診（週六、週日只有早診），寫那一診，不寫「全天」（YT 2026-11-19）
